@@ -1,2 +1,24 @@
 # network-monitor
-Convenient Network Monitoring &amp; Management 
+Convenient Network Monitoring & Management
+
+# Getting Started
+Requires [Go](https://go.dev/) 1.27.
+
+```sh
+go run cmd/main.go
+```
+
+## Run Containerized
+Build container image:
+```sh
+docker build -t network-monitor-img
+```
+
+Run container image:
+```sh
+docker run --rm --name network-monitor network-monitor-img
+```
+- `--rm` removes the container after use
+- Optional `-d` runs the container in detached mode
+
+## Testing
