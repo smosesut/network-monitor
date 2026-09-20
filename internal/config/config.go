@@ -12,9 +12,9 @@ type Config struct {
 }
 
 // Returns a default Config
-func NewConfig() Config {
+func DefaultConfig() Config {
 	return Config{
-		Server: NewServerConfig(),
+		Server: DefaultServerConfig(),
 	}
 }
 
@@ -35,7 +35,7 @@ func (cfg *Config) Save(path string) error {
 	if err != nil {
 		return fmt.Errorf("Failed to marshal config file: %v", err)
 	}
-	err = os.WriteFile(path, data, 0644) // TODO: check permissions (0644 owner read/write, other read-only)
+	err = os.WriteFile(path, data, 0600) // owner read/write
 	if err != nil {
 		return fmt.Errorf("Failed to write to config file: %v", err)
 	}
