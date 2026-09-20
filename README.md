@@ -9,6 +9,8 @@ go run cmd/main.go
 ```
 
 ## Run Containerized
+Requires [Docker](https://www.docker.com/).
+
 Build container image:
 ```sh
 docker build -t network-monitor-img
@@ -22,3 +24,9 @@ docker run --rm --name network-monitor network-monitor-img
 - Optional `-d` runs the container in detached mode
 
 ## Testing
+
+Run unit tests only:
+```sh
+go test -v ./...
+```
+- `-v` optionally gives verbose output
