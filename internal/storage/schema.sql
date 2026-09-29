@@ -27,3 +27,28 @@ CREATE TABLE IF NOT EXISTS metrics (
 
 CREATE INDEX IF NOT EXISTS idx_metrics_device_name_time
     ON metrics (device_id, metric_name, collected_at);
+
+-- Discrete occurrences (failed logins, port down, reboots). Kept separate
+-- from metrics because they carry details rather than a numeric value.
+CREATE TABLE IF NOT EXISTS events (
+    id           INTEGER PRIMARY KEY,
+    device_id    INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    event_type   TEXT NOT NULL,          -- 'login_failed', 'port_down', 'reboot', ...
+    source_ip    TEXT,                   -- who triggered it, if applicable
+    message      TEXT,                   -- raw log line / details
+    occurred_at  INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_device_type_time
+    ON events (device_id, event_type, occurred_at);
+
+-- Conclusions produced by the analytics rules from metrics and events.
+CREATE TABLE IF NOT EXISTS alerts (
+    id           INTEGER PRIMARY KEY,
+    device_id    INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    rule_name    TEXT NOT NULL,          -- 'high_temp', 'brute_force', ...
+    severity     TEXT NOT NULL CHECK (severity IN ('info', 'warning', 'critical')),
+    details      TEXT,
+    triggered_at INTEGER NOT NULL,
+    resolved_at  INTEGER                 -- NULL while the alert is active
+);
