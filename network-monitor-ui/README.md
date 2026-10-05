@@ -12,21 +12,6 @@ This is a small React + Vite dashboard for the senior capstone network monitor. 
 
 Edit `src/App.jsx` for the layout and behavior, `src/App.css` for styling, `src/data/mockDevices.js` for sample data, and `src/services/devices.js` for the eventual API connection. Saving a file updates the browser automatically. Run `npm run build` to verify the production build.
 
-## Put it in the team GitHub repository
-
-First clone your **team's existing repository** to your computer using GitHub Desktop (**File → Clone repository**) or `git clone <TEAM_REPO_URL>`. Open the cloned folder in VS Code. Create your own branch, such as `feature/dashboard-ui`, from the team's main branch. In GitHub Desktop use **Current branch → New branch**, or in the VS Code terminal run `git switch -c feature/dashboard-ui`.
-
-Copy this entire `network-monitor-ui` folder into the cloned repository. Keep any existing team files intact. If the repository **already contains a frontend app**, integrate the `src` files there instead of nesting a second Vite project. In the repository root, run `git status` to see the changes. Do not commit `node_modules` or `dist`; they are excluded by this project's `.gitignore`.
-
-Then in GitHub Desktop review the changed files, enter a commit message like `Add dashboard UI proof of concept`, click **Commit to feature/dashboard-ui**, then **Publish branch** (or **Push origin**). From GitHub, open a pull request from your branch into the team's main branch for your teammates to review. Terminal equivalent from the repository root:
-
-```bash
-git add network-monitor-ui
-git commit -m "Add dashboard UI proof of concept"
-git push -u origin feature/dashboard-ui
-```
-
-Use the team's actual branch naming convention if they have one. Ask a teammate for the repository URL if you don't have access yet.
 
 ## API handoff
 
