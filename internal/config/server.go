@@ -8,7 +8,7 @@ type ServerConfig struct {
 // Returns a ServerConfig with default values
 func DefaultServerConfig() ServerConfig {
 	return ServerConfig{
-		Host: "0.0.0.0", // 0.0.0.0 for container compatibility
+		Host: "localhost", // 0.0.0.0 for container compatibility
 		Port: 8080,
 	}
 }
