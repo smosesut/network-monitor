@@ -8,13 +8,15 @@ import (
 )
 
 type Config struct {
-	Server ServerConfig `yaml:"server"`
+	Server    ServerConfig    `yaml:"server"`
+	Telemetry TelemetryConfig `yaml:"telemetry"`
 }
 
 // Returns a default Config
 func DefaultConfig() Config {
 	return Config{
-		Server: DefaultServerConfig(),
+		Server:    DefaultServerConfig(),
+		Telemetry: DefaultTelemetryConfig(),
 	}
 }
 
