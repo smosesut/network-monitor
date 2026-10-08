@@ -1,5 +1,7 @@
 # Architecture
 
+![Architecture Overview](./assets/ArchitectureOverview.svg)
+
 ## Project Layout
 ```sh
 cmd/ #Executable code
