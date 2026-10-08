@@ -1,6 +1,6 @@
 # Architecture
 
-![Architecture Overview](./assets/ArchitectureOverview.svg)
+![Architecture Overview](./assets/ArchitectureOverview.png)
 
 ## Project Layout
 ```sh
