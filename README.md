@@ -20,12 +20,18 @@ go run test/simplehost.go
 ## Run Containerized
 Requires [Docker](https://www.docker.com/).
 
-Build container image:
+Run composed services:
+```sh
+docker compose up -d
+```
+- `-d` runs the container in detached mode 
+
+Build container image only:
 ```sh
 docker build -t network-monitor-img .
 ```
 
-Run container image:
+Run container image only:
 ```sh
 docker run --rm --name network-monitor network-monitor-img
 ```

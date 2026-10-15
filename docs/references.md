@@ -6,9 +6,11 @@
 - [yaml.v3 pkg](https://pkg.go.dev/gopkg.in/yaml.v3): YAML configuration support
 - [Go Project Layout](https://github.com/golang-standards/project-layout): Unofficial, but widely accepted/used, standard for how to structure a Go project in a tidy manner
 
-# OpenTelemetry
+# Telemetry
 - [OpenTelemetry Website](https://opentelemetry.io/): Open source observability framework
 - [opentelemetry-go repo](https://github.com/open-telemetry/opentelemetry-go)
+- [Prometheus Website](https://prometheus.io/)
+- [prometheus/client_golang repo](https://github.com/prometheus/client_golang)
 
 # Testing Tools
 - [tsenart/Vegeta](https://github.com/tsenart/vegeta): Load testing tool

@@ -3,10 +3,13 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"net/http"
 	"network-monitor/internal/config"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/exporters/prometheus"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutlog"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
@@ -95,4 +98,20 @@ func newStdOutLoggerProvider() (*log.LoggerProvider, error) {
 		log.WithProcessor(log.NewBatchProcessor(exporter)),
 	)
 	return provider, nil
+}
+
+// Creates a new OpenTelemetry metric provider using Prometheus exporter
+func newPrometheusProvider(interval time.Duration) (*metric.MeterProvider, error) {
+	exporter, err := prometheus.New()
+	if err != nil {
+		return nil, err
+	}
+	provider := metric.NewMeterProvider(metric.WithReader(exporter)) // TODO: push metrics w/ interval ??
+	return provider, nil
+}
+
+// TODO: wrap into main w/ auth
+func ServeMetrics(addr string) error {
+	http.Handle("/metrics", promhttp.Handler())
+	return http.ListenAndServe(addr, nil)
 }
