@@ -1,0 +1,23 @@
+# Default deployment Docker compose
+
+include:
+  # Prometheus metrics backend
+  - path: ./deploy/prometheus/compose.yml
+
+services:
+  network-monitor:
+    build: . # Get container from ./Dockerfile
+    container_name: network-monitor
+    ports:
+      - "8080:8080"
+    depends_on:
+      - prometheus # TODO: add healthy/ready condition ?
+    # TODO: add develop watch ?
+    command: # TODO: add lauch cli args here ?
+    volumes:
+      - networkmonitor_data:/networkmonitor
+    environment:
+      - OTEL_METRICS_EXPORTER=otlp # TODO: set metric exporter ??
+      - OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://prometheus:9090 # Prometheus container port 9090
+volumes:
+  networkmonitor_data:

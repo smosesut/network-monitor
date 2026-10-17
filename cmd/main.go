@@ -1,12 +1,21 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"math"
+	"net"
 	"net/http"
 	"network-monitor/internal/config"
+	"network-monitor/internal/telemetry"
+	"os"
+	"os/signal"
+	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func main() {
@@ -34,13 +43,61 @@ func main() {
 	}
 	config.Server.Port = uint16(*port)
 
+	mux := http.NewServeMux()
+
 	// Baby's first HTTP handler
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		w.Write([]byte("Hi mom"))
 	})
 
 	addr := fmt.Sprintf("%s:%d", config.Server.Host, config.Server.Port)
 	log.Printf("Serving on http://%s\n", addr)
-	log.Fatalln(http.ListenAndServe(addr, nil))
+	//log.Fatalln(http.ListenAndServe(addr, nil))
+	if err := run(config, otelhttp.NewHandler(mux, "/")); err != nil {
+		log.Fatalln(err)
+	}
+}
+
+func run(config config.Config, handler http.Handler) error {
+	// handle SIGINT (CTRL+C) gracefully
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	// setup telemetry
+	telemetryShutdown, err := telemetry.Init(ctx, config.Telemetry)
+	if err != nil {
+		return err
+	}
+
+	// handle telemetry shutdown
+	defer func() {
+		err = errors.Join(err, telemetryShutdown(ctx))
+	}()
+
+	// config server
+	srv := http.Server{
+		Addr:         fmt.Sprintf("%s:%d", config.Server.Host, config.Server.Port),
+		BaseContext:  func(net.Listener) context.Context { return ctx },
+		ReadTimeout:  time.Second,
+		WriteTimeout: 10 * time.Second,
+		Handler:      handler,
+	}
+
+	// start HTTP server
+	// TODO: add TLS
+	srvErr := make(chan error, 1)
+	go func() {
+		srvErr <- srv.ListenAndServe()
+	}()
+
+	// wait for interupt
+	select {
+	case err = <-srvErr:
+		return err
+	case <-ctx.Done():
+		stop()
+	}
+	err = srv.Shutdown(ctx)
+	return err
 }
