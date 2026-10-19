@@ -51,9 +51,6 @@ func main() {
 		w.Write([]byte("Hi mom"))
 	})
 
-	addr := fmt.Sprintf("%s:%d", config.Server.Host, config.Server.Port)
-	log.Printf("Serving on http://%s\n", addr)
-	//log.Fatalln(http.ListenAndServe(addr, nil))
 	if err := run(config, otelhttp.NewHandler(mux, "/")); err != nil {
 		log.Fatalln(err)
 	}
@@ -85,10 +82,15 @@ func run(config config.Config, handler http.Handler) error {
 	}
 
 	// start HTTP server
-	// TODO: add TLS
 	srvErr := make(chan error, 1)
 	go func() {
-		srvErr <- srv.ListenAndServe()
+		if config.Server.TLS != nil {
+			log.Printf("Starting HTTPS server at https://%s\n", srv.Addr)
+			srvErr <- srv.ListenAndServeTLS(config.Server.TLS.CertFile, config.Server.TLS.KeyFile)
+		} else {
+			log.Printf("Starting HTTP (no TLS) server at http://%s\n", srv.Addr)
+			srvErr <- srv.ListenAndServe()
+		}
 	}()
 
 	// wait for interupt
