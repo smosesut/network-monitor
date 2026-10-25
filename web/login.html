@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>TEST LOGIN</title>
+</head>
+<body>
+
+<h1>Hello</h1>
+<p>World</p>
+
+<div id="login-form">
+    <p>
+        <label>Username</label><br/>
+        <input type="text" id="username" placeholder="username"/>
+    </p>
+    <p>
+        <label>Password</label><br/>
+        <input type="password" id="password" placeholder="password"/>
+    </p>
+    <button onclick="login()">Login</button>
+</div>
+<div id="logged-in-view" style="display:none;">
+    <p>Logged In Successfully</p>
+    <button onclick="logout()">Logout</button>
+</div>
+<pre id="output"></pre>
+<script src="auth.js"></script>
+
+</body>
+</html>
