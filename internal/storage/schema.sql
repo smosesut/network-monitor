@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_events_device_type_time
     ON events (device_id, event_type, occurred_at);
 
+-- Dashboard users. salt and hash are raw bytes from argon2 (see internal/auth).
+-- Roles are stored as text; an empty string maps to auth.EmptyRole.
+CREATE TABLE IF NOT EXISTS users (
+    username     TEXT PRIMARY KEY,
+    salt         BLOB NOT NULL,   -- 16 random bytes
+    hash         BLOB NOT NULL,   -- 32-byte argon2id output
+    role         TEXT NOT NULL DEFAULT '',
+    created_at   INTEGER NOT NULL
+);
+
 -- Conclusions produced by the analytics rules from metrics and events.
 CREATE TABLE IF NOT EXISTS alerts (
     id           INTEGER PRIMARY KEY,

@@ -3,10 +3,22 @@ package storage
 import (
 	"database/sql"
 	_ "embed"
+	"errors"
 	"fmt"
+	"time"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver
 )
+
+// User holds the stored authentication fields for a dashboard user.
+// Salt and Hash match the fields expected by internal/auth.Authentication.
+type User struct {
+	Username  string
+	Salt      []byte
+	Hash      []byte
+	Role      string
+	CreatedAt time.Time
+}
 
 //go:embed schema.sql
 var schema string
@@ -27,4 +39,35 @@ func Open(path string) (*sql.DB, error) {
 		return nil, fmt.Errorf("Failed to apply schema: %v", err)
 	}
 	return db, nil
+}
+
+// GetUser returns the stored credentials for username, or an error if not found.
+func GetUser(db *sql.DB, username string) (*User, error) {
+	row := db.QueryRow(
+		`SELECT username, salt, hash, role, created_at FROM users WHERE username = ?`,
+		username,
+	)
+	var u User
+	var createdAt int64
+	err := row.Scan(&u.Username, &u.Salt, &u.Hash, &u.Role, &createdAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("user not found: %s", username)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GetUser: %w", err)
+	}
+	u.CreatedAt = time.Unix(createdAt, 0)
+	return &u, nil
+}
+
+// CreateUser inserts a new user record. Returns an error if the username already exists.
+func CreateUser(db *sql.DB, u User) error {
+	_, err := db.Exec(
+		`INSERT INTO users (username, salt, hash, role, created_at) VALUES (?, ?, ?, ?, ?)`,
+		u.Username, u.Salt, u.Hash, u.Role, time.Now().Unix(),
+	)
+	if err != nil {
+		return fmt.Errorf("CreateUser: %w", err)
+	}
+	return nil
 }

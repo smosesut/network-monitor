@@ -16,6 +16,40 @@ func openTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
+func TestCreateAndGetUser(t *testing.T) {
+	db := openTestDB(t)
+
+	u := User{
+		Username: "admin",
+		Salt:     []byte{1, 2, 3, 4},
+		Hash:     []byte{0xff, 0xfe},
+		Role:     "admin",
+	}
+
+	err := CreateUser(db, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := GetUser(db, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Username != "admin" {
+		t.Errorf("expected admin, got %s", got.Username)
+	}
+}
+
+func TestGetUserNotFound(t *testing.T) {
+	db := openTestDB(t)
+
+	_, err := GetUser(db, "ghost")
+	if err == nil {
+		t.Errorf("expected error for missing user, got none")
+	}
+}
+
 func TestOpenCreatesTables(t *testing.T) {
 	db := openTestDB(t)
 
