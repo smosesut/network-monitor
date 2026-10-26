@@ -58,11 +58,8 @@ func main() {
 
 	mux.HandleFunc("/api/login", auth.LoginHandler)
 
-	// Baby's first HTTP handler
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/plain")
-		w.Write([]byte("Hi mom"))
-	})
+	// Handle HTML traffic
+	mux.Handle("/", http.FileServer(http.Dir("./web")))
 
 	if err := run(config, otelhttp.NewHandler(mux, "/")); err != nil {
 		log.Fatalln(err)
