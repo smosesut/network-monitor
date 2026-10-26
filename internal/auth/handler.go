@@ -3,6 +3,7 @@ package auth
 import (
 	"encoding/json"
 	"net/http"
+	"network-monitor/internal/storage"
 )
 
 // Handle /api/login endpoint
@@ -18,17 +19,17 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
-	expected, err := getAuthentication(userCreds.Username)
+	expected, err := storage.GetUser(storage.DB, userCreds.Username)
 	if err != nil {
 		http.Error(w, "Invalid user", http.StatusUnauthorized)
 		return
 	}
-	if !validateAuthentication(userCreds.Password, *expected) {
+	if !validateUser(userCreds.Password, *expected) {
 		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
 		return
 	}
-	role := EmptyRole
-	claims := newClaims(userCreds.Username, role)
+	role := expected.Role
+	claims := newClaims(userCreds.Username, Role(role))
 	token, err := generateToken(claims)
 	if err != nil {
 		http.Error(w, "Internal server error", http.StatusInternalServerError)

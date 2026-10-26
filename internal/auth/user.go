@@ -3,7 +3,7 @@ package auth
 import (
 	"crypto/rand"
 	"crypto/subtle"
-	"errors"
+	"network-monitor/internal/storage"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -48,14 +48,13 @@ func newAuthentication(creds Credentials) Authentication {
 	}
 }
 
-// Retrieves the authentication information for a given username. Returns nil if missing.
-func getAuthentication(username string) (*Authentication, error) {
-	// TODO: retrieve Authentication from DB
-	return nil, errors.New("Missing credentials")
-}
-
 // Checks that an authentication instance matches what is expected
 func validateAuthentication(password string, expected Authentication) bool {
 	actualHash := argon2.IDKey([]byte(password), expected.salt, paramTime, paramMemory, paramThreads, paramKeyLen)
 	return subtle.ConstantTimeCompare(expected.hash, actualHash) == 1
+}
+
+func validateUser(password string, expected storage.User) bool {
+	actualHash := argon2.IDKey([]byte(password), expected.Salt, paramTime, paramMemory, paramThreads, paramKeyLen)
+	return subtle.ConstantTimeCompare(expected.Hash, actualHash) == 1
 }

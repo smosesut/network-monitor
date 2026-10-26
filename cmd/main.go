@@ -9,7 +9,9 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
+	"network-monitor/internal/storage"
 	"network-monitor/internal/telemetry"
 	"os"
 	"os/signal"
@@ -43,7 +45,18 @@ func main() {
 	}
 	config.Server.Port = uint16(*port)
 
+	// Init the SQLite DB
+	db, err := storage.Open(config.Server.DB)
+	if err != nil || db == nil {
+		log.Fatalf("failed to open database: %v\n", err)
+	} else {
+		log.Printf("Opened database %s\n", config.Server.DB)
+		storage.DB = db
+	}
+
 	mux := http.NewServeMux()
+
+	mux.HandleFunc("/api/login", auth.LoginHandler)
 
 	// Baby's first HTTP handler
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +83,15 @@ func run(config config.Config, handler http.Handler) error {
 	// handle telemetry shutdown
 	defer func() {
 		err = errors.Join(err, telemetryShutdown(ctx))
+	}()
+
+	// handle DB shutdown
+	defer func() {
+		log.Print("Closing database\n")
+		err2 := storage.DB.Close()
+		if err2 != nil {
+			err = errors.Join(err, err2)
+		}
 	}()
 
 	// config server
