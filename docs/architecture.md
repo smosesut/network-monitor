@@ -25,3 +25,12 @@ web/ # Frontend web GUI
 compose.yml # Docker compose config file
 Dockerfile # Docker image file
 ```
+
+## Dependency Tree
+Prevent circular dependencies. For example, auth module relies on storage module.
+```
+auth <- storage
+config
+storage
+telemetry <- config
+```
