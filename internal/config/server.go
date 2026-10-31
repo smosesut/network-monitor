@@ -12,7 +12,7 @@ func DefaultServerConfig() ServerConfig {
 	return ServerConfig{
 		Host: "localhost", // 0.0.0.0 for container compatibility
 		Port: 8080,
-		DB:   "db.sql",
+		DB:   "default.db",
 		TLS:  nil,
 	}
 }

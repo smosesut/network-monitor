@@ -31,5 +31,5 @@ go.work.sum
 # .idea/
 # .vscode/
 
-# SQL database files
-*.sql
+# database files
+*.db
