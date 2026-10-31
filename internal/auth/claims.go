@@ -1,0 +1,60 @@
+package auth
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+const (
+	jwtIssuer   = "network-monitor" // TODO: better name
+	jwtDuration = 2 * time.Hour     // TODO: configure
+)
+
+var (
+	jwtSecretKey     = []byte("changeme")     // TODO: pass secret
+	jwtSigningMethod = jwt.SigningMethodHS256 // TODO: best method??
+)
+
+// JSON Web Token (JWT) claims used to validate a user and what permissions they may have
+type Claims struct {
+	Username string `json:"username"`
+	Role     string `json:"role"`
+	jwt.RegisteredClaims
+}
+
+func newClaims(username string, role Role) Claims {
+	return Claims{
+		Username: username,
+		Role:     string(role),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(jwtDuration)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			Issuer:    jwtIssuer,
+		},
+	}
+}
+
+func generateToken(claims Claims) (string, error) {
+	token := jwt.NewWithClaims(jwtSigningMethod, claims) // TODO: which algo??
+	return token.SignedString(jwtSecretKey)
+}
+
+func validateToken(tokenStr string) (*Claims, error) {
+	token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (any, error) {
+		if t.Method != jwtSigningMethod {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Method.Alg())
+		}
+		return jwtSecretKey, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if claims, ok := token.Claims.(*Claims); ok && token.Valid {
+		return claims, nil
+	} else {
+		return nil, errors.New("invalid token claims")
+	}
+}

@@ -3,6 +3,7 @@ package config
 type ServerConfig struct {
 	Host string     `yaml:"host"`
 	Port uint16     `yaml:"port"`
+	DB   string     `yaml:"db"` // path to sql database file
 	TLS  *TlsConfig `yaml:"tls,omitempty"`
 }
 
@@ -11,6 +12,7 @@ func DefaultServerConfig() ServerConfig {
 	return ServerConfig{
 		Host: "localhost", // 0.0.0.0 for container compatibility
 		Port: 8080,
+		DB:   "db.sql",
 		TLS:  nil,
 	}
 }

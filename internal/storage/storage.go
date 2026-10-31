@@ -23,6 +23,8 @@ type User struct {
 //go:embed schema.sql
 var schema string
 
+var DB *sql.DB
+
 // Opens (or creates) the SQLite database at path and applies the schema
 func Open(path string) (*sql.DB, error) {
 	// Pragmas in the DSN are applied to every connection in the pool
