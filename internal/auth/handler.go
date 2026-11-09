@@ -4,35 +4,45 @@ import (
 	"encoding/json"
 	"net/http"
 	"network-monitor/internal/storage"
+	"time"
 )
+
+type loginResponse struct {
+	Token string `json:"token"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload map[string]string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(payload)
+}
 
 // Handle /api/login endpoint
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	//ctx := r.Context()
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"message": "Method not allowed"})
 		return
 	}
 	var userCreds Credentials
 	err := json.NewDecoder(r.Body).Decode(&userCreds)
 	if err != nil {
-		http.Error(w, "Invalid request payload", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid request payload"})
 		return
 	}
 	expected, err := storage.GetUser(storage.DB, userCreds.Username)
 	if err != nil {
-		http.Error(w, "Invalid user", http.StatusUnauthorized)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid user"})
 		return
 	}
 	if !validateUser(userCreds.Password, *expected) {
-		http.Error(w, "Invalid credentials", http.StatusUnauthorized)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid credentails"})
 		return
 	}
-	role := expected.Role
-	claims := newClaims(userCreds.Username, Role(role))
+	claims := newClaims(userCreds.Username, Role(expected.Role))
 	token, err := generateToken(claims)
 	if err != nil {
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Internal server error"})
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -44,6 +54,21 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode, // protect from CSRF // TODO: check
 		Path:     "/",                  // any subpath
 	})
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Login successful"))
+	writeJSON(w, http.StatusOK, map[string]string{"message": "Login successful"})
+}
+
+// Handles /api/logout endpoint
+func LogoutHandler(w http.ResponseWriter, r *http.Request) {
+	// overwrites existing JWT
+	http.SetCookie(w, &http.Cookie{
+		Name:     "token",
+		Value:    "", // non-valid token
+		MaxAge:   -1, // tells browser to discard
+		Expires:  time.Unix(1, 0),
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode, // TODO: check
+		Path:     "/",
+	})
+	writeJSON(w, http.StatusOK, map[string]string{"message": "Logged out"})
 }

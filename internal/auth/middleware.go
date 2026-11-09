@@ -3,21 +3,19 @@ package auth
 import (
 	"context"
 	"net/http"
-	"strings"
 )
 
 // Middleware ensuring that the user has a valid login token to access a route
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
-			http.Error(w, "Unauthorized: Missing token", http.StatusUnauthorized)
+		cookie, err := r.Cookie("token")
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized: Missing token"})
 			return
 		}
-		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
-		claims, err := validateToken(tokenString)
+		claims, err := validateToken(cookie.Value)
 		if err != nil {
-			http.Error(w, "Unauthorized: Invalid token", http.StatusUnauthorized)
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized: Invalid token"})
 			return
 		}
 		// TODO: extract claims and pass to next handler

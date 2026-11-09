@@ -7,11 +7,11 @@ async function login() {
     const res = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin', // required for browser to store/send JWT cookie
       body: JSON.stringify({ username, password })
     });
     const data = await res.json();
     if (res.ok) {
-      localStorage.setItem('token', data.token); // store the JWT token for reuse
       output.innerText = 'Login Successful';
       toggleViews(true);
     } else {
@@ -23,7 +23,7 @@ async function login() {
 }
 
 function logout() {
-  localStorage.removeItem('token');
+  // TODO: cant clear HTTPOnly cookie
   output.innerText = 'Logged Out';
   toggleViews(false);
 }
