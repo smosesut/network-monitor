@@ -9,12 +9,15 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
 	"network-monitor/internal/storage"
 	"network-monitor/internal/telemetry"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -54,12 +57,27 @@ func main() {
 		storage.DB = db
 	}
 
+	// Setup proxy to Prometheus database
+	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
+	if err != nil {
+		log.Fatalf("Failed to parse PrometheusDB URL: %v\n", err)
+	}
+	proxy := httputil.NewSingleHostReverseProxy(prometheusURL)
+	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
+		pr.SetXForwarded()
+		pr.SetURL(prometheusURL)
+		// maps host:port/api/metrics/v1/query -> prometheus:port/api/v1/query
+		pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+	}
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/api/me", auth.MeHandler)
 	mux.HandleFunc("/api/login", auth.LoginHandler(config.Server.TLS))
 	mux.HandleFunc("/api/logout", auth.LogoutHandler(config.Server.TLS))
 	mux.HandleFunc("/api/refresh", auth.RefreshHandler(config.Server.TLS))
+
+	mux.Handle("/api/metrics/", auth.AuthMiddleware(proxy.ServeHTTP)) // wraps existing Prometheus endpoints in our auth middleware
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
