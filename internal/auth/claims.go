@@ -10,7 +10,7 @@ import (
 
 const (
 	jwtIssuer   = "network-monitor" // TODO: better name
-	jwtDuration = 2 * time.Hour     // TODO: configure
+	jwtDuration = time.Hour         // TODO: configure // Intentionally short; we have renewal
 )
 
 var (

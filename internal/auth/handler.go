@@ -8,10 +8,6 @@ import (
 	"time"
 )
 
-type loginResponse struct {
-	Token string `json:"token"`
-}
-
 func writeJSON(w http.ResponseWriter, status int, payload map[string]string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -56,7 +52,10 @@ func LoginHandler(tlsConfig *config.TlsConfig) http.HandlerFunc {
 			SameSite: http.SameSiteLaxMode, // protect from CSRF // TODO: check
 			Path:     "/",                  // any subpath
 		})
-		writeJSON(w, http.StatusOK, map[string]string{"message": "Login successful"})
+		writeJSON(w, http.StatusOK, map[string]string{
+			"message":    "Login successful",
+			"expires_at": claims.ExpiresAt.Time.Format(time.RFC3339),
+		})
 	}
 }
 
@@ -76,4 +75,53 @@ func LogoutHandler(tlsConfig *config.TlsConfig) http.HandlerFunc {
 		})
 		writeJSON(w, http.StatusOK, map[string]string{"message": "Logged out"})
 	}
+}
+
+// Handles /api/refresh endpoint. Refreshes a valid login.
+func RefreshHandler(tlsConfig *config.TlsConfig) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		cookie, err := r.Cookie("token")
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Missing token"})
+			return
+		}
+		claims, err := validateToken(cookie.Value)
+		if err != nil {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid token"})
+			return
+		}
+		newClaims := newClaims(claims.Username, Role(claims.Role))
+		token, err := generateToken(newClaims)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Internal server error"})
+			return
+		}
+		http.SetCookie(w, &http.Cookie{
+			Name:     "token",
+			Value:    token,
+			Expires:  newClaims.ExpiresAt.Time,
+			HttpOnly: true,
+			Secure:   tlsConfig != nil,
+			SameSite: http.SameSiteLaxMode,
+			Path:     "/",
+		})
+		writeJSON(w, http.StatusOK, map[string]string{
+			"expires_at": newClaims.ExpiresAt.Time.Format(time.RFC3339), // TODO: check time format
+		})
+	}
+}
+
+// Handles /api/me endpoint. Checks user is authorized.
+func MeHandler(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("token")
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Missing token"})
+		return
+	}
+	_, err = validateToken(cookie.Value)
+	if err != nil {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Invalid token"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{})
 }
