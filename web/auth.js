@@ -13,6 +13,7 @@ async function login() {
     const data = await res.json();
     if (res.ok) {
       output.innerText = 'Login Successful';
+      scheduleRenewal(data.expires_at);
       window.location.href = '/index.html'; // redirect on login
     } else {
       output.innerText = `Error: ${data.message}`;
