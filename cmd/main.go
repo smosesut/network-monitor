@@ -56,8 +56,8 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/api/login", auth.LoginHandler)
-	mux.HandleFunc("/api/logout", auth.LogoutHandler)
+	mux.HandleFunc("/api/login", auth.LoginHandler(config.Server.TLS))
+	mux.HandleFunc("/api/logout", auth.LogoutHandler(config.Server.TLS))
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
