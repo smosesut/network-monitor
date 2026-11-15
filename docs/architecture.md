@@ -29,7 +29,7 @@ Dockerfile # Docker image file
 ## Dependency Tree
 Prevent circular dependencies. For example, auth module relies on storage module.
 ```
-auth <- storage
+auth <- storage, config
 config
 storage
 telemetry <- config
