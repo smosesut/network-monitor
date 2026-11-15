@@ -19,7 +19,7 @@ services:
     volumes:
       - networkmonitor_data:/etc/network-monitor
       - ./config.default.yml:/etc/network-monitor/config.yml:ro # read-only default config
-    environment:
+    # environment:
       # - OTEL_METRICS_EXPORTER=otlp # TODO: redundant??
       # - OTEL_EXPORTER_OTLP_METRICS_ENDPOINT=http://prometheus:9090 # Prometheus container port 9090 # TODO: redundant??
 volumes:
