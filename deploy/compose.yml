@@ -2,11 +2,12 @@
 
 include:
   # Prometheus metrics backend
-  - path: ./deploy/prometheus/compose.yml
+  - path: ./prometheus/compose.yml
 
 services:
   network-monitor:
-    build: . # Get container from ./Dockerfile
+    build: # Get container from Dockerfile
+      context: .. # repo root
     container_name: network-monitor
     ports:
       - "8080:8080"

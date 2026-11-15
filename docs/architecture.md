@@ -8,6 +8,7 @@ cmd/ #Executable code
     main.go # Network Monitor entry point
 deploy/ # Deployment code / scrits
     prometheus/ # Configs for Prometheus metrics deployment
+    compose.yml # Docker compose config file
 docs/ # Notes
 internal/ # Go modules to be reused throughout the project
     auth/ # Authenication and authroization middleware and handlers
@@ -22,7 +23,6 @@ web/ # Frontend web GUI
     auth.js # Login/out logic
     index.html #
     login.html # Login page if user is unautheticated
-compose.yml # Docker compose config file
 Dockerfile # Docker image file
 ```
 

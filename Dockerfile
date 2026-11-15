@@ -20,6 +20,9 @@ RUN apk add ca-certificates # For TLS
 WORKDIR /root
 
 COPY --from=builder /network-monitor .
+# Ensure web assets are available to server
+# TODO: check source and destination
+COPY --from=builder /app/web ./web
 
 EXPOSE 8080
 
