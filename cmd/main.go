@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
+	"network-monitor/internal/devices"
 	"network-monitor/internal/storage"
 	"network-monitor/internal/telemetry"
 	"os"
@@ -96,6 +97,20 @@ func run(config config.Config, handler http.Handler) error {
 	telemetryShutdown, err := telemetry.Init(ctx, config.Telemetry)
 	if err != nil {
 		return err
+	}
+
+	// connect remote devices
+	for _, devcfg := range config.Devices {
+		dev, err := devices.NewDevice(devcfg)
+		if err != nil {
+			return fmt.Errorf("device %s failed setup: %w", devcfg.Name, err)
+		}
+		fmt.Println("new device", dev.Name)
+		go func(d *devices.Device) {
+			if err := d.Watch(ctx, 15*time.Second); err != nil {
+				// TODO: log error
+			}
+		}(dev)
 	}
 
 	// handle telemetry shutdown

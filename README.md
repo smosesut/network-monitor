@@ -5,7 +5,7 @@ Convenient Network Monitoring & Management
 Requires [Go](https://go.dev/) 1.27.
 
 ```sh
-go run cmd/main.go
+go run cmd/main.go -config <path_to_config.yml>
 ```
 
 ## Run Containerized

@@ -10,6 +10,7 @@ import (
 type Config struct {
 	Server    ServerConfig    `yaml:"server"`
 	Telemetry TelemetryConfig `yaml:"telemetry"`
+	Devices   []DeviceConfig  `yaml:"devices,omitempty"`
 }
 
 // Returns a default Config
@@ -17,6 +18,7 @@ func DefaultConfig() Config {
 	return Config{
 		Server:    DefaultServerConfig(),
 		Telemetry: DefaultTelemetryConfig(),
+		Devices:   nil,
 	}
 }
 
