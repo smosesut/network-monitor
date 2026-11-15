@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"math"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -29,8 +28,6 @@ func main() {
 
 	// Command-line inputs
 	cfgPath := flag.String("config", "", "path to config file")
-	host := flag.String("host", config.Server.Host, "override server listen host")
-	port := flag.Uint64("port", uint64(config.Server.Port), "override server listen port")
 
 	flag.Parse()
 
@@ -41,13 +38,6 @@ func main() {
 			log.Fatalln(err)
 		}
 	}
-
-	// Override config file if explicit CLI args were passed
-	config.Server.Host = *host
-	if *port > math.MaxUint16 {
-		log.Fatalf("%d is exceeds max vaild port number\n", *port)
-	}
-	config.Server.Port = uint16(*port)
 
 	// Init the SQLite DB
 	db, err := storage.Open(config.Server.DB)
