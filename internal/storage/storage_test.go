@@ -53,7 +53,7 @@ func TestGetUserNotFound(t *testing.T) {
 func TestOpenCreatesTables(t *testing.T) {
 	db := openTestDB(t)
 
-	for _, table := range []string{"devices", "metrics", "events", "alerts"} {
+	for _, table := range []string{"devices", "events", "alerts", "users"} {
 		var name string
 		err := db.QueryRow("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&name)
 		if err != nil {
@@ -76,7 +76,7 @@ func TestOpenIsRepeatable(t *testing.T) {
 func TestForeignKeysEnforced(t *testing.T) {
 	db := openTestDB(t)
 
-	_, err := db.Exec("INSERT INTO metrics (device_id, metric_name, value, collected_at) VALUES (999, 'cpu_temp_c', 50, 0)")
+	_, err := db.Exec("INSERT INTO events (device_id, event_type, occurred_at) VALUES (999, 'reboot', 0)")
 	if err == nil {
 		t.Error("expected insert with unknown device_id to fail")
 	}
@@ -85,12 +85,12 @@ func TestForeignKeysEnforced(t *testing.T) {
 func TestDeleteDeviceCascades(t *testing.T) {
 	db := openTestDB(t)
 
-	res, err := db.Exec("INSERT INTO devices (hostname, mgmt_ip, device_type, created_at) VALUES ('sw1', '10.0.0.1', 'switch', 0)")
+	res, err := db.Exec("INSERT INTO devices (name, mgmt_ip, device_type, created_at) VALUES ('sw1', '10.0.0.1', 'switch', 0)")
 	if err != nil {
 		t.Fatal(err)
 	}
 	id, _ := res.LastInsertId()
-	if _, err := db.Exec("INSERT INTO metrics (device_id, metric_name, value, collected_at) VALUES (?, 'cpu_temp_c', 50, 0)", id); err != nil {
+	if _, err := db.Exec("INSERT INTO events (device_id, event_type, occurred_at) VALUES (?, 'reboot', 0)", id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec("DELETE FROM devices WHERE id = ?", id); err != nil {
@@ -98,16 +98,16 @@ func TestDeleteDeviceCascades(t *testing.T) {
 	}
 
 	var count int
-	db.QueryRow("SELECT COUNT(*) FROM metrics").Scan(&count)
+	db.QueryRow("SELECT COUNT(*) FROM events").Scan(&count)
 	if count != 0 {
-		t.Errorf("expected metrics to be deleted with device, found %d", count)
+		t.Errorf("expected events to be deleted with device, found %d", count)
 	}
 }
 
 func TestSeverityChecked(t *testing.T) {
 	db := openTestDB(t)
 
-	db.Exec("INSERT INTO devices (hostname, mgmt_ip, device_type, created_at) VALUES ('r1', '10.0.0.2', 'router', 0)")
+	db.Exec("INSERT INTO devices (name, mgmt_ip, device_type, created_at) VALUES ('r1', '10.0.0.2', 'router', 0)")
 	_, err := db.Exec("INSERT INTO alerts (device_id, rule_name, severity, triggered_at) VALUES (1, 'high_temp', 'critcal', 0)")
 	if err == nil {
 		t.Error("expected invalid severity to be rejected")

@@ -13,6 +13,7 @@ devices:
   # example device 1
   - name: router1
     host: 192.168.1.1
+    type: router
     snmp:
       port: 161
       version: v3
@@ -31,6 +32,7 @@ devices:
   # example device 2
   - name: switch1
     host: 192.168.1.2
+    type: switch
     snmp:
       port: 161
       version: v2c

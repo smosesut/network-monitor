@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"network-monitor/internal/analytics"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
 	"network-monitor/internal/devices"
@@ -58,6 +59,14 @@ func main() {
 		storage.DB = db
 	}
 
+	// Sync configured devices into the DB so alerts/events have a device_id.
+	// Devices removed from config are kept so their history isn't lost.
+	for _, devcfg := range config.Devices {
+		if _, err := storage.UpsertDevice(storage.DB, devcfg.Name, devcfg.Host, devcfg.Type); err != nil {
+			log.Fatalf("failed to sync device %s: %v\n", devcfg.Name, err)
+		}
+	}
+
 	// Setup proxy to Prometheus database
 	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
 	if err != nil {
@@ -79,6 +88,7 @@ func main() {
 	mux.HandleFunc("/api/refresh", auth.RefreshHandler(config.Server.TLS))
 
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(proxy.ServeHTTP)) // wraps existing Prometheus endpoints in our auth middleware
+	mux.Handle("/api/devices", auth.AuthMiddleware(analytics.DevicesHandler(storage.DB)))
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
