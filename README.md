@@ -13,7 +13,7 @@ Requires [Docker](https://www.docker.com/).
 
 Run composed services:
 ```sh
-docker compose up -f deploy/compose.yml -d
+docker compose -f deploy/compose.yml up -d
 ```
 - `-d` runs the container in detached mode 
 
