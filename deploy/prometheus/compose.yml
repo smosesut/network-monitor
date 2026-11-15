@@ -3,7 +3,7 @@ services:
     image: prom/prometheus:latest # TODO: ensure stable
     container_name: prometheus
     ports:
-      - "9090:9090"
+      # - "9090:9090" # We do not want to expose 9090 externally as traffic should go through our proxy
     volumes:
       - ./config.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
