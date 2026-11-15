@@ -31,6 +31,7 @@ Prevent circular dependencies. For example, auth module relies on storage module
 ```
 auth <- storage, config
 config
+devices <- config
 storage
 telemetry <- config
 ```
