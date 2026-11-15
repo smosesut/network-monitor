@@ -8,15 +8,6 @@ Requires [Go](https://go.dev/) 1.27.
 go run cmd/main.go
 ```
 
-## Dev Host
-This runs a simplified static file server for quick iteration web UI development.
-> [!NOTE] 
-> It does not have access to the API. Only static files within `web/` path.
-
-```sh
-go run test/simplehost.go
-```
-
 ## Run Containerized
 Requires [Docker](https://www.docker.com/).
 
