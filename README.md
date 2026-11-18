@@ -3,10 +3,11 @@ Convenient Network Monitoring & Management
 
 # Getting Started
 Requires [Go](https://go.dev/) 1.27.
-
 ```sh
 go run cmd/main.go -config <path_to_config.yml>
 ```
+- `-config` path to the configuration file 
+- `-dev` optionally reduces the security requirements for testing
 
 ## Run Containerized
 Requires [Docker](https://www.docker.com/).

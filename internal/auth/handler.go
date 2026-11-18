@@ -17,7 +17,6 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 // Handle /api/login endpoint
 func LoginHandler(tlsConfig *config.TlsConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		//ctx := r.Context()
 		if r.Method != http.MethodPost {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"message": "Method not allowed"})
 			return
@@ -131,6 +130,7 @@ type UserRes struct {
 	Role     string `json:"role"`
 }
 
+// Handles ANY /api/user/{username} endpoint.
 func UserHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
@@ -146,6 +146,7 @@ func UserHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Handles GET /api/user/{username}
 func getUserHandler(w http.ResponseWriter, r *http.Request) {
 	username := r.PathValue("username")
 	if username == "" {
@@ -163,6 +164,7 @@ func getUserHandler(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Handles DELETE /api/user/{username}
 func deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	username := r.PathValue("username")
 	if username == "" {
@@ -175,6 +177,7 @@ func deleteUserHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Handles POST /api/user/{username}
 func createUserHandler(w http.ResponseWriter, r *http.Request) {
 	var creds Credentials
 	err := json.NewDecoder(r.Body).Decode(&creds)
