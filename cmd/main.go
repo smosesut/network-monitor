@@ -48,6 +48,9 @@ func main() {
 		storage.DB = db
 	}
 
+	// fill the JWT secret
+	auth.InitJWT(config.Server.Secret)
+
 	// Setup proxy to Prometheus database
 	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
 	if err != nil {

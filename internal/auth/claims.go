@@ -14,7 +14,7 @@ const (
 )
 
 var (
-	jwtSecretKey     = []byte("changeme")     // TODO: pass secret
+	jwtSecretKey     = []byte("")
 	jwtSigningMethod = jwt.SigningMethodHS256 // TODO: best method??
 )
 
@@ -23,6 +23,10 @@ type Claims struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
 	jwt.RegisteredClaims
+}
+
+func InitJWT(secret string) {
+	jwtSecretKey = []byte(secret)
 }
 
 func newClaims(username string, role Role) Claims {
