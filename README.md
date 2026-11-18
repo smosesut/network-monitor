@@ -31,6 +31,11 @@ docker run --rm --name network-monitor network-monitor-img
 
 ## Testing
 
+Run stress tests:
+```sh
+docker compose -f test/compose.yml up -d
+```
+
 Run unit tests only:
 ```sh
 go test -v ./...

@@ -1,6 +1,10 @@
 # Architecture
 
+## Production Overview
 ![Architecture Overview](./assets/ArchitectureOverview.png)
+
+## Testing Overview:
+![Testing Overview](./assets/TestingOverview.png)
 
 ## Project Layout
 ```sh
@@ -18,7 +22,8 @@ internal/ # Go modules to be reused throughout the project
     storage/ # Module for storing and querying monitoring data in an embedded SQLite database
         schema.sql # Table definitions (devices, metrics, events, alerts)
 test/ # Integration testing containers and scripts
-    simplehost.go # Simple static file server for iterating web UI dev
+    compose.yml
+    config.yml # Testing service configuration
 web/ # Frontend web GUI
     auth.js # Login/out logic
     index.html #
