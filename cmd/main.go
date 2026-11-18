@@ -28,6 +28,7 @@ func main() {
 
 	// Command-line inputs
 	cfgPath := flag.String("config", "", "path to config file")
+	devMode := flag.Bool("dev", false, "enable dev mode; reduces security requirements")
 
 	flag.Parse()
 
@@ -36,6 +37,18 @@ func main() {
 		err := config.Load(*cfgPath)
 		if err != nil {
 			log.Fatalln(err)
+		}
+	}
+
+	if !*devMode {
+		if config.Admin.Password == "changeme" {
+			log.Fatalln("Must change default admin password for production")
+		}
+		if config.Server.Secret == "changeme" {
+			log.Fatalln("Must change default JWT secret for production")
+		}
+		if config.Server.TLS == nil {
+			log.Fatalln("Must have TLS enabled in production")
 		}
 	}
 

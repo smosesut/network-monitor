@@ -1,4 +1,7 @@
 # our network-monitor server
+admin:
+  username: admin
+  password: "changeme"
 server:
   host: 0.0.0.0
   port: 8080
