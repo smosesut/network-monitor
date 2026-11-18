@@ -73,3 +73,12 @@ func CreateUser(db *sql.DB, u User) error {
 	}
 	return nil
 }
+
+// Deletes a user record with the corresponding username. Usernames should be unique as they are used as the User's SQL primary key.
+func DeleteUser(db *sql.DB, username string) error {
+	_, err := db.Exec(`DELETE FROM users WHERE username = ?`, username)
+	if err != nil {
+		return fmt.Errorf("DeleteUser: %w", err)
+	}
+	return nil
+}

@@ -70,6 +70,7 @@ func main() {
 
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
+	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
