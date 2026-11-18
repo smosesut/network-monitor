@@ -68,7 +68,8 @@ func main() {
 	mux.HandleFunc("/api/logout", auth.LogoutHandler(config.Server.TLS))
 	mux.HandleFunc("/api/refresh", auth.RefreshHandler(config.Server.TLS))
 
-	mux.Handle("/api/metrics/", auth.AuthMiddleware(proxy.ServeHTTP)) // wraps existing Prometheus endpoints in our auth middleware
+	// Authorized and permissioned paths
+	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))

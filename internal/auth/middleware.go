@@ -18,8 +18,23 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"message": "Unauthorized: Invalid token"})
 			return
 		}
-		// TODO: extract claims and pass to next handler
+		// NOTE: extract claims and pass to next handler here
 		ctx := context.WithValue(r.Context(), "username", claims.Username)
+		ctx = context.WithValue(ctx, "role", claims.Role)
 		next.ServeHTTP(w, r.WithContext(ctx))
+	}
+}
+
+// Middleware ensuring that the user has permission for the given request.
+func RoleMiddleware(required Role) func(http.HandlerFunc) http.HandlerFunc {
+	return func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			role, ok := r.Context().Value("role").(Role)
+			if !ok || !checkRole(role, required) {
+				writeJSON(w, http.StatusForbidden, map[string]string{"message": "Insufficient privileges"})
+				return
+			}
+			next.ServeHTTP(w, r)
+		}
 	}
 }

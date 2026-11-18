@@ -20,7 +20,24 @@ type Role string
 
 const (
 	EmptyRole Role = "empty" // ommited role entry, defaults to no priveleges
+	UserRole  Role = "user"  // can only observe systems
+	AdminRole Role = "admin" // can read/write/modify systems/users
 )
+
+func rankRole(role Role) int {
+	switch role {
+	case AdminRole:
+		return 2
+	case UserRole:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func checkRole(have Role, require Role) bool {
+	return rankRole(have) >= rankRole(require)
+}
 
 // Entered authentication information
 type Credentials struct {
