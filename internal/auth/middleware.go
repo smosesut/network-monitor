@@ -20,7 +20,7 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		}
 		// NOTE: extract claims and pass to next handler here
 		ctx := context.WithValue(r.Context(), "username", claims.Username)
-		ctx = context.WithValue(ctx, "role", claims.Role)
+		ctx = context.WithValue(ctx, "role", Role(claims.Role))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	}
 }
