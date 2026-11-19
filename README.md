@@ -3,29 +3,27 @@ Convenient Network Monitoring & Management
 
 # Getting Started
 Requires [Go](https://go.dev/) 1.27.
-
 ```sh
-go run cmd/main.go
+go run cmd/main.go -config <path_to_config.yml>
 ```
-
-## Dev Host
-This runs a simplified static file server for quick iteration web UI development.
-> [!NOTE] 
-> It does not have access to the API. Only static files within `web/` path.
-
-```sh
-go run test/simplehost.go
-```
+- `-config` path to the configuration file 
+- `-dev` optionally reduces the security requirements for testing
 
 ## Run Containerized
 Requires [Docker](https://www.docker.com/).
 
-Build container image:
+Run composed services:
+```sh
+docker compose -f deploy/compose.yml up -d
+```
+- `-d` runs the container in detached mode 
+
+Build container image only:
 ```sh
 docker build -t network-monitor-img .
 ```
 
-Run container image:
+Run container image only:
 ```sh
 docker run --rm --name network-monitor network-monitor-img
 ```
@@ -33,6 +31,11 @@ docker run --rm --name network-monitor network-monitor-img
 - Optional `-d` runs the container in detached mode
 
 ## Testing
+
+Run stress tests:
+```sh
+docker compose -f test/compose.yml up -d
+```
 
 Run unit tests only:
 ```sh

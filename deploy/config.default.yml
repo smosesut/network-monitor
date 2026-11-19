@@ -1,0 +1,13 @@
+# Default for creating a basic configuration
+admin:
+  username: admin
+  password: "changeme"
+server:
+  host: 0.0.0.0
+  port: 8080
+  db: /etc/network-monitor/default.db
+  secret: "changeme"
+telemetry:
+  host: prometheus
+  port: 9090
+  meter_interval: 5s

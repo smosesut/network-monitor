@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s # TODO: IDK what interval to use (default 1m)?
+
+scrape_configs:
+  # Prometheus container should "pull" scrape itself
+  # network-monitor app pushes metrics, so we souldn't need to add more configs here
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090'] # prometheus scrapes itself

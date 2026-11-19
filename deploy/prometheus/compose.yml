@@ -1,0 +1,13 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest # TODO: ensure stable
+    container_name: prometheus
+    volumes:
+      - ./config.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-otlp-receiver' # enables OpenTelememtry push ingestion
+volumes:
+  prometheus_data:
