@@ -80,12 +80,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to parse PrometheusDB URL: %v\n", err)
 	}
-	proxy := httputil.NewSingleHostReverseProxy(prometheusURL)
-	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
-		pr.SetXForwarded()
-		pr.SetURL(prometheusURL)
-		// maps host:port/api/metrics/v1/query -> prometheus:port/api/v1/query
-		pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+	proxy := httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetXForwarded()
+			pr.SetURL(prometheusURL)
+			pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+		},
 	}
 
 	mux := http.NewServeMux()
