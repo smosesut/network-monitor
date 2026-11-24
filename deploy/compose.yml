@@ -1,0 +1,23 @@
+# Default deployment Docker compose
+
+include:
+  # Prometheus metrics backend
+  - path: ./prometheus/compose.yml
+
+services:
+  network-monitor:
+    image: network-monitor-img
+    build: # Get container from Dockerfile
+      context: .. # repo root
+    container_name: network-monitor
+    ports:
+      - "8080:8080"
+    depends_on:
+      - prometheus # TODO: add healthy/ready condition ?
+    # TODO: add develop watch ?
+    command: ["-config", "/etc/network-monitor/config.yml"]
+    volumes:
+      - networkmonitor_data:/etc/network-monitor
+      - ./config.default.yml:/etc/network-monitor/config.yml:ro # read-only default config
+volumes:
+  networkmonitor_data:

@@ -1,13 +1,34 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>TEST TITLE</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts"></script>
+    <title>Dashboard | NetworkMonitor</title>
 </head>
 <body>
-
-<h1>Hello</h1>
-<p>World</p>
-
-<script src="auth.js"></script>
+    <header>
+        <h1>Network Monitor</h1>
+        <div class="actions">
+            <span id="status" class="status">Loading...</span>
+            <button onclick="logout()">Logout</button>
+        </div>
+    </header>
+    <main>
+        <div class="grid">
+            <section class="card">
+                <h2>CPU Temperature</h2>
+                <div id="cpuChart" class="chart"></div>
+            </section>
+            <section class="card">
+                <h2>System Uptime</h2>
+                <div id="uptimeChart" class="chart"></div>
+            </section>
+        </div>
+    </main>
+    <script src="auth.js"></script>
+    <script scr="api.js"></script>
+    <script src="dashboard.js"></script>
 </body>
 </html>

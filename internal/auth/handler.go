@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func writeJSON(w http.ResponseWriter, status int, payload map[string]string) {
+func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(payload)
@@ -17,7 +17,6 @@ func writeJSON(w http.ResponseWriter, status int, payload map[string]string) {
 // Handle /api/login endpoint
 func LoginHandler(tlsConfig *config.TlsConfig) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		//ctx := r.Context()
 		if r.Method != http.MethodPost {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"message": "Method not allowed"})
 			return
@@ -124,4 +123,77 @@ func MeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{})
+}
+
+type UserRes struct {
+	Username string `json:"username"`
+	Role     string `json:"role"`
+}
+
+// Handles ANY /api/user/{username} endpoint.
+func UserHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		getUserHandler(w, r)
+	case http.MethodDelete:
+		deleteUserHandler(w, r)
+	case http.MethodPost:
+		createUserHandler(w, r)
+	//case http.MethodPut:
+	// TODO: modifyUserHandler(w, r)
+	default:
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"message": "Method not allowed"})
+	}
+}
+
+// Handles GET /api/user/{username}
+func getUserHandler(w http.ResponseWriter, r *http.Request) {
+	username := r.PathValue("username")
+	if username == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Missing username"})
+		return
+	}
+	user, err := storage.GetUser(storage.DB, username)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"message": "User not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, UserRes{
+		Username: user.Username,
+		Role:     user.Role,
+	})
+}
+
+// Handles DELETE /api/user/{username}
+func deleteUserHandler(w http.ResponseWriter, r *http.Request) {
+	username := r.PathValue("username")
+	if username == "" {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"message": "Missing username"})
+		return
+	}
+	err := storage.DeleteUser(storage.DB, username)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Internal server error"})
+	}
+}
+
+// Handles POST /api/user/{username}
+func createUserHandler(w http.ResponseWriter, r *http.Request) {
+	var creds Credentials
+	err := json.NewDecoder(r.Body).Decode(&creds)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"message": "Invalid JSON"})
+		return
+	}
+	auth := newAuthentication(creds)
+	err = storage.CreateUser(storage.DB, storage.User{
+		Username:  creds.Username,
+		Salt:      auth.salt,
+		Hash:      auth.hash,
+		Role:      string(UserRole),
+		CreatedAt: time.Now(),
+	})
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "Internal server error"})
+	}
 }
