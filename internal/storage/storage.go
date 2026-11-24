@@ -82,3 +82,11 @@ func DeleteUser(db *sql.DB, username string) error {
 	}
 	return nil
 }
+
+func CountAdmins(db *sql.DB) (int, error) {
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users WHERE role="admin"`).Scan(&n); err != nil {
+		return 0, fmt.Errorf("CountAdmins: %w", err)
+	}
+	return n, nil
+}

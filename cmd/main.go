@@ -59,6 +59,17 @@ func main() {
 	} else {
 		log.Printf("Opened database %s\n", config.Server.DB)
 		storage.DB = db
+		numAdmins, err := storage.CountAdmins(db)
+		if err != nil {
+			log.Fatalf("failed to ensure admin availability: %v", err)
+		}
+		if numAdmins < 1 {
+			log.Println("Creating boot admin user")
+			err = auth.BootstrapAdmin(db, config.Admin.Username, config.Admin.Password)
+			if err != nil {
+				log.Fatalf("failed to create boot admin user: %v", err)
+			}
+		}
 	}
 
 	// fill the JWT secret
@@ -69,12 +80,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to parse PrometheusDB URL: %v\n", err)
 	}
-	proxy := httputil.NewSingleHostReverseProxy(prometheusURL)
-	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
-		pr.SetXForwarded()
-		pr.SetURL(prometheusURL)
-		// maps host:port/api/metrics/v1/query -> prometheus:port/api/v1/query
-		pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+	proxy := httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetXForwarded()
+			pr.SetURL(prometheusURL)
+			pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+		},
 	}
 
 	mux := http.NewServeMux()

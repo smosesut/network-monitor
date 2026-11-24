@@ -107,6 +107,7 @@ func newOTLPMetricProvider(ctx context.Context, cfg config.TelemetryConfig) (*me
 	exporter, err := otlpmetrichttp.New(ctx,
 		otlpmetrichttp.WithEndpoint(endpoint),
 		otlpmetrichttp.WithInsecure(), // Prometheus receiver is plain HTTP and should not be exposed
+		otlpmetrichttp.WithURLPath("/api/v1/otlp/v1/metrics"),
 	)
 	if err != nil {
 		return nil, err
