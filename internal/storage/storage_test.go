@@ -85,7 +85,7 @@ func TestForeignKeysEnforced(t *testing.T) {
 func TestDeleteDeviceCascades(t *testing.T) {
 	db := openTestDB(t)
 
-	res, err := db.Exec("INSERT INTO devices (name, mgmt_ip, device_type, created_at) VALUES ('sw1', '10.0.0.1', 'switch', 0)")
+	res, err := db.Exec("INSERT INTO devices (name, host, device_type, created_at) VALUES ('sw1', '10.0.0.1', 'switch', 0)")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +107,7 @@ func TestDeleteDeviceCascades(t *testing.T) {
 func TestSeverityChecked(t *testing.T) {
 	db := openTestDB(t)
 
-	db.Exec("INSERT INTO devices (name, mgmt_ip, device_type, created_at) VALUES ('r1', '10.0.0.2', 'router', 0)")
+	db.Exec("INSERT INTO devices (name, host, device_type, created_at) VALUES ('r1', '10.0.0.2', 'router', 0)")
 	_, err := db.Exec("INSERT INTO alerts (device_id, rule_name, severity, triggered_at) VALUES (1, 'high_temp', 'critcal', 0)")
 	if err == nil {
 		t.Error("expected invalid severity to be rejected")

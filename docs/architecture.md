@@ -15,10 +15,9 @@ deploy/ # Deployment code / scrits
     compose.yml # Docker compose config file
 docs/ # Notes
 internal/ # Go modules to be reused throughout the project
-    analytics/ # Monitoring & Analytics API handlers (devices, alerts) and alert evaluation
     auth/ # Authenication and authroization middleware and handlers
     config/ # Module containing settings and configurations to be used while running the program. Handles saving and loading.
-    devices/ # Module for handling connections with remote devices
+    devices/ # Remote device connections (SNMP/SSH) and the /api/devices handler
     telemetry/ # Module for initializing and handling traces, metrics, and logs
     storage/ # Module for storing and querying monitoring data in an embedded SQLite database
         schema.sql # Table definitions (devices, events, alerts, users). Time-series metrics live in Prometheus.
@@ -35,10 +34,9 @@ Dockerfile # Docker image file
 ## Dependency Tree
 Prevent circular dependencies. For example, auth module relies on storage module.
 ```
-analytics <- storage
 auth <- storage, config
 config
-devices <- config
+devices <- config, storage
 storage
 telemetry <- config
 ```

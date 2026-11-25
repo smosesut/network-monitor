@@ -4,11 +4,11 @@
 -- One row per monitored device, synced from config.yml at startup.
 -- `name` is the identity: it matches the `device` label Prometheus puts on
 -- every reading, so alert rules can map a reading to a device_id.
--- mgmt_ip may change over time. Credentials are intentionally NOT stored here.
+-- host may change over time. Credentials are intentionally NOT stored here.
 CREATE TABLE IF NOT EXISTS devices (
     id           INTEGER PRIMARY KEY,
     name         TEXT NOT NULL UNIQUE,   -- config.yml `name`, e.g. 'router1'
-    mgmt_ip      TEXT NOT NULL,          -- config.yml `host`
+    host         TEXT NOT NULL,          -- config.yml `host`: IP or hostname
     mac_address  TEXT,
     device_type  TEXT NOT NULL DEFAULT 'unknown',  -- 'router', 'switch', 'pc', ...
     created_at   INTEGER NOT NULL,

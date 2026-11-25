@@ -1,6 +1,6 @@
 # Monitoring & Analytics API
 
-Endpoints served by `internal/analytics`. All require a valid login cookie
+Endpoints served by `internal/devices`. All require a valid login cookie
 (`/api/login` first); unauthenticated requests get `401`.
 Timestamps are RFC3339 UTC strings. Nullable fields are always present and set to `null`.
 

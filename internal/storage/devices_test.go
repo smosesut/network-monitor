@@ -25,8 +25,8 @@ func TestUpsertDeviceKeepsIDAndUpdatesFields(t *testing.T) {
 	if len(devices) != 1 {
 		t.Fatalf("expected 1 device, got %d", len(devices))
 	}
-	if devices[0].MgmtIP != "192.168.1.50" {
-		t.Errorf("expected IP to update, got %s", devices[0].MgmtIP)
+	if devices[0].Host != "192.168.1.50" {
+		t.Errorf("expected host to update, got %s", devices[0].Host)
 	}
 	if devices[0].LastSeen != nil {
 		t.Errorf("expected last_seen NULL for a never-polled device")
