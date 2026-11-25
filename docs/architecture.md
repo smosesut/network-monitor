@@ -1,6 +1,10 @@
 # Architecture
 
+## Production Overview
 ![Architecture Overview](./assets/ArchitectureOverview.png)
+
+## Testing Overview:
+![Testing Overview](./assets/TestingOverview.png)
 
 ## Project Layout
 ```sh
@@ -8,6 +12,7 @@ cmd/ #Executable code
     main.go # Network Monitor entry point
 deploy/ # Deployment code / scrits
     prometheus/ # Configs for Prometheus metrics deployment
+    compose.yml # Docker compose config file
 docs/ # Notes
 internal/ # Go modules to be reused throughout the project
     auth/ # Authenication and authroization middleware and handlers
@@ -17,20 +22,21 @@ internal/ # Go modules to be reused throughout the project
     storage/ # Module for storing and querying monitoring data in an embedded SQLite database
         schema.sql # Table definitions (devices, metrics, events, alerts)
 test/ # Integration testing containers and scripts
-    simplehost.go # Simple static file server for iterating web UI dev
+    compose.yml
+    config.yml # Testing service configuration
 web/ # Frontend web GUI
     auth.js # Login/out logic
     index.html #
     login.html # Login page if user is unautheticated
-compose.yml # Docker compose config file
 Dockerfile # Docker image file
 ```
 
 ## Dependency Tree
 Prevent circular dependencies. For example, auth module relies on storage module.
 ```
-auth <- storage
+auth <- storage, config
 config
+devices <- config
 storage
 telemetry <- config
 ```

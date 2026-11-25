@@ -3,7 +3,9 @@ package auth
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"database/sql"
 	"network-monitor/internal/storage"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -20,7 +22,24 @@ type Role string
 
 const (
 	EmptyRole Role = "empty" // ommited role entry, defaults to no priveleges
+	UserRole  Role = "user"  // can only observe systems
+	AdminRole Role = "admin" // can read/write/modify systems/users
 )
+
+func rankRole(role Role) int {
+	switch role {
+	case AdminRole:
+		return 2
+	case UserRole:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func checkRole(have Role, require Role) bool {
+	return rankRole(have) >= rankRole(require)
+}
 
 // Entered authentication information
 type Credentials struct {
@@ -57,4 +76,18 @@ func validateAuthentication(password string, expected Authentication) bool {
 func validateUser(password string, expected storage.User) bool {
 	actualHash := argon2.IDKey([]byte(password), expected.Salt, paramTime, paramMemory, paramThreads, paramKeyLen)
 	return subtle.ConstantTimeCompare(expected.Hash, actualHash) == 1
+}
+
+func BootstrapAdmin(db *sql.DB, username, password string) error {
+	auth := newAuthentication(Credentials{
+		Username: username,
+		Password: password,
+	})
+	return storage.CreateUser(db, storage.User{
+		Username:  username,
+		Salt:      auth.salt,
+		Hash:      auth.hash,
+		Role:      string(AdminRole),
+		CreatedAt: time.Now(),
+	})
 }

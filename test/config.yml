@@ -1,0 +1,28 @@
+# our network-monitor server
+admin:
+  username: admin
+  password: "changeme"
+server:
+  host: 0.0.0.0
+  port: 8080
+  db: default.db
+  secret: "changeme"
+# how network-monitor connects to prometheus
+telemetry:
+  host: prometheus
+  port: 9090
+  meter_interval: 5s
+# remote devices
+devices:
+  # example device 1
+  - name: web-service
+    host: web-service
+    snmp:
+      port: 161
+      version: v2c
+      v2c:
+        community: public
+      uptime_oid: "1.3.6.1.2.1.1.3.0"
+      cpu_temp_oid: "1.3.6.1.4.1.9.9.13.1.3.1.3.1"
+      in_octets_oid: "1.3.6.1.2.1.2.2.1.10.2"
+      out_octets_oid: "1.3.6.1.2.1.2.2.1.16.1"

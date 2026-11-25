@@ -3,13 +3,14 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"network-monitor/internal/config"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/exporters/prometheus"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutlog"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
@@ -48,7 +49,7 @@ func Init(ctx context.Context, cfg config.TelemetryConfig) (func(context.Context
 	shutdownFuncs = append(shutdownFuncs, tp.Shutdown)
 	otel.SetTracerProvider(tp)
 	// setup meter provider
-	mp, err := newStdOutMeterProvider(cfg.MeterInterval)
+	mp, err := newOTLPMetricProvider(ctx, cfg)
 	if err != nil {
 		handleErr(err)
 		return shutdown, err
@@ -100,13 +101,23 @@ func newStdOutLoggerProvider() (*log.LoggerProvider, error) {
 	return provider, nil
 }
 
-// Creates a new OpenTelemetry metric provider using Prometheus exporter
-func newPrometheusProvider(interval time.Duration) (*metric.MeterProvider, error) {
-	exporter, err := prometheus.New()
+// Pushes metrics to the configured Prometheus Receiver OTLP endpoint.
+func newOTLPMetricProvider(ctx context.Context, cfg config.TelemetryConfig) (*metric.MeterProvider, error) {
+	endpoint := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
+	exporter, err := otlpmetrichttp.New(ctx,
+		otlpmetrichttp.WithEndpoint(endpoint),
+		otlpmetrichttp.WithInsecure(), // Prometheus receiver is plain HTTP and should not be exposed
+		otlpmetrichttp.WithURLPath("/api/v1/otlp/v1/metrics"),
+	)
 	if err != nil {
 		return nil, err
 	}
-	provider := metric.NewMeterProvider(metric.WithReader(exporter)) // TODO: push metrics w/ interval ??
+	provider := metric.NewMeterProvider(
+		metric.WithReader(metric.NewPeriodicReader(
+			exporter,
+			metric.WithInterval(cfg.MeterInterval),
+		)),
+	)
 	return provider, nil
 }
 

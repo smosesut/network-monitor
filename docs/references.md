@@ -16,4 +16,5 @@
 - [prometheus/client_golang repo](https://github.com/prometheus/client_golang)
 
 # Testing Tools
-- [tsenart/Vegeta](https://github.com/tsenart/vegeta): Load testing tool
+- [k6 Website](https://k6.io/)
+- [k6 Docs](https://grafana.com/docs/k6/)

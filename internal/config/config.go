@@ -8,15 +8,27 @@ import (
 )
 
 type Config struct {
+	Admin     AdminConfig     `yaml:"admin"`
 	Server    ServerConfig    `yaml:"server"`
 	Telemetry TelemetryConfig `yaml:"telemetry"`
+	Devices   []DeviceConfig  `yaml:"devices,omitempty"`
+}
+
+type AdminConfig struct {
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
 }
 
 // Returns a default Config
 func DefaultConfig() Config {
 	return Config{
+		Admin: AdminConfig{
+			Username: "admin",
+			Password: "changeme",
+		},
 		Server:    DefaultServerConfig(),
 		Telemetry: DefaultTelemetryConfig(),
+		Devices:   nil,
 	}
 }
 

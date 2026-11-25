@@ -6,13 +6,13 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"math"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
+	"network-monitor/internal/devices"
 	"network-monitor/internal/storage"
 	"network-monitor/internal/telemetry"
 	"os"
@@ -28,8 +28,7 @@ func main() {
 
 	// Command-line inputs
 	cfgPath := flag.String("config", "", "path to config file")
-	host := flag.String("host", config.Server.Host, "override server listen host")
-	port := flag.Uint64("port", uint64(config.Server.Port), "override server listen port")
+	devMode := flag.Bool("dev", false, "enable dev mode; reduces security requirements")
 
 	flag.Parse()
 
@@ -41,12 +40,17 @@ func main() {
 		}
 	}
 
-	// Override config file if explicit CLI args were passed
-	config.Server.Host = *host
-	if *port > math.MaxUint16 {
-		log.Fatalf("%d is exceeds max vaild port number\n", *port)
+	if !*devMode {
+		if config.Admin.Password == "changeme" {
+			log.Fatalln("Must change default admin password for production")
+		}
+		if config.Server.Secret == "changeme" {
+			log.Fatalln("Must change default JWT secret for production")
+		}
+		if config.Server.TLS == nil {
+			log.Fatalln("Must have TLS enabled in production")
+		}
 	}
-	config.Server.Port = uint16(*port)
 
 	// Init the SQLite DB
 	db, err := storage.Open(config.Server.DB)
@@ -55,19 +59,33 @@ func main() {
 	} else {
 		log.Printf("Opened database %s\n", config.Server.DB)
 		storage.DB = db
+		numAdmins, err := storage.CountAdmins(db)
+		if err != nil {
+			log.Fatalf("failed to ensure admin availability: %v", err)
+		}
+		if numAdmins < 1 {
+			log.Println("Creating boot admin user")
+			err = auth.BootstrapAdmin(db, config.Admin.Username, config.Admin.Password)
+			if err != nil {
+				log.Fatalf("failed to create boot admin user: %v", err)
+			}
+		}
 	}
+
+	// fill the JWT secret
+	auth.InitJWT(config.Server.Secret)
 
 	// Setup proxy to Prometheus database
 	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
 	if err != nil {
 		log.Fatalf("Failed to parse PrometheusDB URL: %v\n", err)
 	}
-	proxy := httputil.NewSingleHostReverseProxy(prometheusURL)
-	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
-		pr.SetXForwarded()
-		pr.SetURL(prometheusURL)
-		// maps host:port/api/metrics/v1/query -> prometheus:port/api/v1/query
-		pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+	proxy := httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetXForwarded()
+			pr.SetURL(prometheusURL)
+			pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+		},
 	}
 
 	mux := http.NewServeMux()
@@ -77,7 +95,9 @@ func main() {
 	mux.HandleFunc("/api/logout", auth.LogoutHandler(config.Server.TLS))
 	mux.HandleFunc("/api/refresh", auth.RefreshHandler(config.Server.TLS))
 
-	mux.Handle("/api/metrics/", auth.AuthMiddleware(proxy.ServeHTTP)) // wraps existing Prometheus endpoints in our auth middleware
+	// Authorized and permissioned paths
+	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
+	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic
 	mux.Handle("/", http.FileServer(http.Dir("./web")))
@@ -96,6 +116,20 @@ func run(config config.Config, handler http.Handler) error {
 	telemetryShutdown, err := telemetry.Init(ctx, config.Telemetry)
 	if err != nil {
 		return err
+	}
+
+	// connect remote devices
+	for _, devcfg := range config.Devices {
+		dev, err := devices.NewDevice(devcfg)
+		if err != nil {
+			return fmt.Errorf("device %s failed setup: %w", devcfg.Name, err)
+		}
+		fmt.Println("new device", dev.Name)
+		go func(d *devices.Device) {
+			if err := d.Watch(ctx, 15*time.Second); err != nil {
+				// TODO: log error
+			}
+		}(dev)
 	}
 
 	// handle telemetry shutdown
