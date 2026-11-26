@@ -3,6 +3,7 @@ package config
 type DeviceConfig struct {
 	Name string `yaml:"name"`
 	Host string `yaml:"host"`
+	Type string `yaml:"type,omitempty"` // router, switch, pc, ... (defaults to "unknown")
 	SSH  *SshConfig `yaml:"ssh,omitempty"`
 	SNMP *SnmpConfig `yaml:"snmp,omitempty"`
 }

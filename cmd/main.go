@@ -75,6 +75,14 @@ func main() {
 	// fill the JWT secret
 	auth.InitJWT(config.Server.Secret)
 
+	// Sync configured devices into the DB so alerts/events have a device_id.
+	// Devices removed from config are kept so their history isn't lost.
+	for _, devcfg := range config.Devices {
+		if _, err := storage.UpsertDevice(storage.DB, devcfg.Name, devcfg.Host, devcfg.Type); err != nil {
+			log.Fatalf("failed to sync device %s: %v\n", devcfg.Name, err)
+		}
+	}
+
 	// Setup proxy to Prometheus database
 	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
 	if err != nil {
@@ -97,6 +105,7 @@ func main() {
 
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
+	mux.Handle("/api/devices", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.DevicesHandler(storage.DB))))
 	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic

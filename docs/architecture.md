@@ -17,10 +17,10 @@ docs/ # Notes
 internal/ # Go modules to be reused throughout the project
     auth/ # Authenication and authroization middleware and handlers
     config/ # Module containing settings and configurations to be used while running the program. Handles saving and loading.
-    devices/ # Module for handling connections with remote devices
+    devices/ # Remote device connections (SNMP/SSH) and the /api/devices handler
     telemetry/ # Module for initializing and handling traces, metrics, and logs
     storage/ # Module for storing and querying monitoring data in an embedded SQLite database
-        schema.sql # Table definitions (devices, metrics, events, alerts)
+        schema.sql # Table definitions (devices, events, alerts, users). Time-series metrics live in Prometheus.
 test/ # Integration testing containers and scripts
     compose.yml
     config.yml # Testing service configuration
@@ -36,7 +36,7 @@ Prevent circular dependencies. For example, auth module relies on storage module
 ```
 auth <- storage, config
 config
-devices <- config
+devices <- config, storage
 storage
 telemetry <- config
 ```
