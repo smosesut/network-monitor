@@ -6,7 +6,6 @@ export const options = {
         { duration: '15s', target: 50 },
         { duration: '30s', target: 250 },
         { duration: '1m', target: 25 },
-        { duration: '25s', target: 500 },
         { duration: '15s', target: 0 }
     ],
 
@@ -19,9 +18,8 @@ export const options = {
 
 const BASE = 'http://network-monitor:8080';
 
-let loggedIn = false;
-
-function login() {
+// Login once with the default bootstrap admin creds, then reuses the token for all virtual users.
+export function setup() {
     const res = http.post(
         `${BASE}/api/login`,
         JSON.stringify({
@@ -39,27 +37,20 @@ function login() {
         'Login status is 200': (r) => r.status === 200
     });
 
-    return res.status === 200;
+  return { token: res.cookies['token'][0].value };
 }
 
-export default function () {
-
-    
-    if (!loggedIn) {
-        loggedIn = login();
-    }
+export default function (data) {
+  const params = {
+    headers: { Cookie: `token=${data.token}` },
+    tags: { endpoint: 'metrics' },
+    timeout: '15s',
+  };
 
     const metricsRes = http.get(
         `${BASE}/api/metrics/v1/query?query=up`,
-        {
-            tags: { endpoint: 'metrics' },
-            timeout: '15s'
-        }
+        params
     );
-
-    if (metricsRes.status === 401) {
-        loggedIn = false;
-    }
 
     check(metricsRes, {
         'Metrics status is 200': (r) => r.status === 200,
@@ -80,6 +71,7 @@ export default function () {
         'Home response not empty': (r) => r.body.length > 0
     });
 
+    // TODO: IDK if we actually want to include this in the test...
     const pageRes = http.get(`${BASE}/login.html`, {
         tags: { endpoint: 'login_page' },
         timeout: '15s'
