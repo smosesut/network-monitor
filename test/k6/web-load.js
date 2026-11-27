@@ -11,7 +11,7 @@ export const options = {
     },
 };
 
-const BASE = 'http://web-service:8080/';
+const BASE = 'http://web-service:80';
 
 export default function () {
 
