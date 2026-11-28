@@ -25,11 +25,12 @@ COPY --from=builder /app/web ./web
 
 COPY deploy/snmpd.conf /etc/snmp/snmpd.conf
 COPY deploy/cpu_temp.sh /usr/local/bin/cpu_temp.sh
+COPY deploy/cpu_load.sh /usr/local/bin/cpu_load.sh
 COPY deploy/entrypoint.sh /entrypoint.sh
-RUN for f in /entrypoint.sh /usr/local/bin/cpu_temp.sh /etc/snmp/snmpd.conf; do \
+RUN for f in /entrypoint.sh /usr/local/bin/cpu_temp.sh /usr/local/bin/cpu_load.sh /etc/snmp/snmpd.conf; do \
         tr -d '\r' < "$f" > "$f.tmp" && mv "$f.tmp" "$f"; \
     done \
-    && chmod +x /entrypoint.sh /usr/local/bin/cpu_temp.sh
+    && chmod +x /entrypoint.sh /usr/local/bin/cpu_load.sh /usr/local/bin/cpu_temp.sh
 
 EXPOSE 8080
 
