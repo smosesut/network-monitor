@@ -77,4 +77,4 @@ async function tryRenew() {
 }
 
 // ensure the client is logged in or redirect to login page
-if (window.location.pathname !== "/login.html") checkAuth(); // TODO: check there is no infinite login page loading
+if (window.location.pathname !== "/login.html") checkAuth();

@@ -6,7 +6,7 @@ const PALETTE = ['#56A4FF', '#50E3C2', '#FFAE00', '#E02020', '#A78BFA', '#F472B6
 const charts = {}; // list of displayed charts
 
 function initChart(id) {
-  const chart = echarts.init(documnent.getElementById(id));
+  const chart = echarts.init(document.getElementById(id));
   window.addEventListener('resize', () => chart.resize());
   charts[id] = chart;
 }
@@ -23,7 +23,7 @@ function renderChart(chart, result, unit) {
   }));
   chart.setOption({
     backgroundColor: 'transparent',
-    tooltip: { tridder: 'axis' },
+    tooltip: { trigger: 'axis' },
     legend: {
       data: series.map((s) => s.name),
       textStyle: { color: '#d8d9da' },
@@ -51,7 +51,7 @@ async function refresh() {
   const status = document.getElementById('status');
   try {
     const [cpu, uptime] = await Promise.all([
-      fetchPromQueryRange('device_cpu_temp', start, end, STEP),
+      fetchPromQueryRange('device_cpu_temp_c', start, end, STEP),
       fetchPromQueryRange('device_sys_uptime_ticks', start, end, STEP),
     ]);
     renderChart(charts.cpuChart, cpu, 'C');
