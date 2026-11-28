@@ -2,5 +2,8 @@
 *.exe
 *.db
 deploy/
+!deploy/snmpd.conf
+!deploy/cpu_temp.sh
+!deploy/entrypoint.sh
 docs/
 test/

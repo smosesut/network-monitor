@@ -183,7 +183,7 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Reading{
+	readings := []Reading{
 		{
 			OID: snmp.UpTimeOid,
 			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
@@ -208,5 +208,13 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 				ifOutOctets.Record(ctx, int64(value), metric.WithAttributes(attrs...))
 			},
 		},
-	}, nil
+	}
+	// Skip readings with no configured OID
+	out := make([]Reading, 0, len(readings))
+	for _, reading := range readings {
+		if reading.OID != "" {
+			out = append(out, reading)
+		}
+	}
+	return out, nil
 }
