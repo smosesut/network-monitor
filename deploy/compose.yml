@@ -17,6 +17,7 @@ services:
     # TODO: add develop watch ?
     command: ["-config", "/etc/network-monitor/config.yml"]
     volumes:
+      - /sys/class/thermal:/sys/class/thermal:ro # for cpu_temp
       - networkmonitor_data:/etc/network-monitor
       - ./config.default.yml:/etc/network-monitor/config.yml:ro # read-only default config
 volumes:

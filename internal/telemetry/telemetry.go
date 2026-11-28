@@ -41,13 +41,13 @@ func Init(ctx context.Context, cfg config.TelemetryConfig) (func(context.Context
 	)
 	otel.SetTextMapPropagator(propagator)
 	// setup tracer provider
-	tp, err := newStdOutTracerProvider(cfg.TraceTimeout)
-	if err != nil {
-		handleErr(err)
-		return shutdown, err
-	}
-	shutdownFuncs = append(shutdownFuncs, tp.Shutdown)
-	otel.SetTracerProvider(tp)
+	//tp, err := newStdOutTracerProvider(cfg.TraceTimeout)
+	//if err != nil {
+	//	handleErr(err)
+	//	return shutdown, err
+	//}
+	//shutdownFuncs = append(shutdownFuncs, tp.Shutdown)
+	//otel.SetTracerProvider(tp)
 	// setup meter provider
 	mp, err := newOTLPMetricProvider(ctx, cfg)
 	if err != nil {
@@ -57,13 +57,13 @@ func Init(ctx context.Context, cfg config.TelemetryConfig) (func(context.Context
 	shutdownFuncs = append(shutdownFuncs, mp.Shutdown)
 	otel.SetMeterProvider(mp)
 	// setup logger provider
-	lp, err := newStdOutLoggerProvider()
-	if err != nil {
-		handleErr(err)
-		return shutdown, err
-	}
-	shutdownFuncs = append(shutdownFuncs, lp.Shutdown)
-	otel.SetLoggerProvider(lp)
+	//lp, err := newStdOutLoggerProvider()
+	//if err != nil {
+	//	handleErr(err)
+	//	return shutdown, err
+	//}
+	//shutdownFuncs = append(shutdownFuncs, lp.Shutdown)
+	//otel.SetLoggerProvider(lp)
 
 	return shutdown, err
 }
@@ -107,6 +107,7 @@ func newOTLPMetricProvider(ctx context.Context, cfg config.TelemetryConfig) (*me
 	exporter, err := otlpmetrichttp.New(ctx,
 		otlpmetrichttp.WithEndpoint(endpoint),
 		otlpmetrichttp.WithInsecure(), // Prometheus receiver is plain HTTP and should not be exposed
+		otlpmetrichttp.WithURLPath("/api/v1/otlp/v1/metrics"),
 	)
 	if err != nil {
 		return nil, err

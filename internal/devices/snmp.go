@@ -3,6 +3,7 @@ package devices
 import (
 	"context"
 	"fmt"
+	"log"
 	"network-monitor/internal/config"
 	"strings"
 	"time"
@@ -116,7 +117,7 @@ func (device *Device) poll(ctx context.Context, readings []Reading) error {
 	for i, pdu := range res.Variables {
 		val, err := pduToFloat(pdu)
 		if err != nil {
-			// TODO: log PDU error here as we do not want to drop all data if one pdu fails to parse
+			log.Printf("device %s: skipping PDU %s: %v", device.Name, pdu.Name, err)
 			continue
 		}
 		readings[i].Record(ctx, val, attrs...)
@@ -133,7 +134,7 @@ func (device *Device) pollLooped(ctx context.Context, interval time.Duration, re
 			return
 		case <-ticker.C:
 			if err := device.poll(ctx, readings); err != nil {
-				// TODO: log Poll error here
+				log.Printf("device %s: poll failed: %v", device.Name, err)
 			}
 		}
 	}
@@ -182,7 +183,7 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Reading{
+	readings := []Reading{
 		{
 			OID: snmp.UpTimeOid,
 			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
@@ -207,5 +208,13 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 				ifOutOctets.Record(ctx, int64(value), metric.WithAttributes(attrs...))
 			},
 		},
-	}, nil
+	}
+	// Skip readings with no configured OID
+	out := make([]Reading, 0, len(readings))
+	for _, reading := range readings {
+		if reading.OID != "" {
+			out = append(out, reading)
+		}
+	}
+	return out, nil
 }

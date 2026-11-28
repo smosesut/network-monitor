@@ -3,7 +3,9 @@ package auth
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"database/sql"
 	"network-monitor/internal/storage"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -74,4 +76,18 @@ func validateAuthentication(password string, expected Authentication) bool {
 func validateUser(password string, expected storage.User) bool {
 	actualHash := argon2.IDKey([]byte(password), expected.Salt, paramTime, paramMemory, paramThreads, paramKeyLen)
 	return subtle.ConstantTimeCompare(expected.Hash, actualHash) == 1
+}
+
+func BootstrapAdmin(db *sql.DB, username, password string) error {
+	auth := newAuthentication(Credentials{
+		Username: username,
+		Password: password,
+	})
+	return storage.CreateUser(db, storage.User{
+		Username:  username,
+		Salt:      auth.salt,
+		Hash:      auth.hash,
+		Role:      string(AdminRole),
+		CreatedAt: time.Now(),
+	})
 }

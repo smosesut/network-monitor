@@ -12,6 +12,11 @@ go run cmd/main.go -config <path_to_config.yml>
 ## Run Containerized
 Requires [Docker](https://www.docker.com/).
 
+Clean build:
+```sh
+docker compose -f deploy/compose build --no-cache
+```
+
 Run composed services:
 ```sh
 docker compose -f deploy/compose.yml up -d

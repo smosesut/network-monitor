@@ -59,22 +59,41 @@ func main() {
 	} else {
 		log.Printf("Opened database %s\n", config.Server.DB)
 		storage.DB = db
+		numAdmins, err := storage.CountAdmins(db)
+		if err != nil {
+			log.Fatalf("failed to ensure admin availability: %v", err)
+		}
+		if numAdmins < 1 {
+			log.Println("Creating boot admin user")
+			err = auth.BootstrapAdmin(db, config.Admin.Username, config.Admin.Password)
+			if err != nil {
+				log.Fatalf("failed to create boot admin user: %v", err)
+			}
+		}
 	}
 
 	// fill the JWT secret
 	auth.InitJWT(config.Server.Secret)
+
+	// Sync configured devices into the DB so alerts/events have a device_id.
+	// Devices removed from config are kept so their history isn't lost.
+	for _, devcfg := range config.Devices {
+		if _, err := storage.UpsertDevice(storage.DB, devcfg.Name, devcfg.Host, devcfg.Type); err != nil {
+			log.Fatalf("failed to sync device %s: %v\n", devcfg.Name, err)
+		}
+	}
 
 	// Setup proxy to Prometheus database
 	prometheusURL, err := url.Parse(fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port))
 	if err != nil {
 		log.Fatalf("Failed to parse PrometheusDB URL: %v\n", err)
 	}
-	proxy := httputil.NewSingleHostReverseProxy(prometheusURL)
-	proxy.Rewrite = func(pr *httputil.ProxyRequest) {
-		pr.SetXForwarded()
-		pr.SetURL(prometheusURL)
-		// maps host:port/api/metrics/v1/query -> prometheus:port/api/v1/query
-		pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+	proxy := httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetXForwarded()
+			pr.SetURL(prometheusURL)
+			pr.Out.URL.Path = "/api" + strings.TrimPrefix(pr.Out.URL.Path, "/api/metrics")
+		},
 	}
 
 	mux := http.NewServeMux()
@@ -86,6 +105,7 @@ func main() {
 
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
+	mux.Handle("/api/devices", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.DevicesHandler(storage.DB))))
 	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic
@@ -113,7 +133,7 @@ func run(config config.Config, handler http.Handler) error {
 		if err != nil {
 			return fmt.Errorf("device %s failed setup: %w", devcfg.Name, err)
 		}
-		fmt.Println("new device", dev.Name)
+		log.Println("New device", dev.Name)
 		go func(d *devices.Device) {
 			if err := d.Watch(ctx, 15*time.Second); err != nil {
 				// TODO: log error

@@ -7,13 +7,16 @@ import (
 	"time"
 
 	"network-monitor/internal/config"
+	"network-monitor/internal/storage"
 )
 
+// Device is a device being actively monitored: its stored info (Name, Host, ...)
+// plus the live protocol clients used to poll it. The clients hold credentials,
+// so they are excluded from JSON.
 type Device struct {
-	Name string
-	Host string
-	SNMP *SNMP
-	SSH  *SSH
+	storage.Device
+	SNMP *SNMP `json:"-"`
+	SSH  *SSH  `json:"-"`
 }
 
 func NewDevice(cfg config.DeviceConfig) (*Device, error) {
@@ -23,10 +26,9 @@ func NewDevice(cfg config.DeviceConfig) (*Device, error) {
 	}
 	// TODO: ssh here
 	return &Device{
-		Name: cfg.Name,
-		Host: cfg.Host,
-		SNMP: snmp,
-		SSH:  nil, // TODO
+		Device: storage.Device{Name: cfg.Name, Host: cfg.Host, Type: cfg.Type},
+		SNMP:   snmp,
+		SSH:    nil, // TODO
 	}, nil
 }
 

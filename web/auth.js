@@ -1,5 +1,3 @@
-const output = document.getElementById('output'); // login/logout message output
-
 async function login() {
   const username = document.getElementById('username').value;
   const password = document.getElementById('password').value;
@@ -12,15 +10,12 @@ async function login() {
     });
     const data = await res.json();
     if (res.ok) {
-      output.innerText = 'Login Successful';
       scheduleRenewal(data.expires_at);
       window.location.href = '/index.html'; // redirect on login
     } else {
-      output.innerText = `Error: ${data.message}`;
       console.warn("not logged in:", data.message);
     }
   } catch (err) {
-    output.innerText = 'Server Connection Failed';
     console.error("login failed:", err);
   }
 }
@@ -32,7 +27,6 @@ async function logout() {
       credentials: 'same-origin'
     });
   } finally {
-    output.innerText = 'Logged Out';
     console.log("Logged out");
     redirectToLogin();
   }
@@ -83,4 +77,4 @@ async function tryRenew() {
 }
 
 // ensure the client is logged in or redirect to login page
-if (window.location.pathname !== "/login.html") checkAuth(); // TODO: check there is no infinite login page loading
+if (window.location.pathname !== "/login.html") checkAuth();

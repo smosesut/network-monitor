@@ -13,21 +13,27 @@ cmd/ #Executable code
 deploy/ # Deployment code / scrits
     prometheus/ # Configs for Prometheus metrics deployment
     compose.yml # Docker compose config file
+    config.default.yml # Sample/default configuration
 docs/ # Notes
 internal/ # Go modules to be reused throughout the project
     auth/ # Authenication and authroization middleware and handlers
     config/ # Module containing settings and configurations to be used while running the program. Handles saving and loading.
-    devices/ # Module for handling connections with remote devices
+    devices/ # Remote device connections (SNMP/SSH) and the /api/devices handler
     telemetry/ # Module for initializing and handling traces, metrics, and logs
     storage/ # Module for storing and querying monitoring data in an embedded SQLite database
-        schema.sql # Table definitions (devices, metrics, events, alerts)
+        schema.sql # Table definitions (devices, events, alerts, users). Time-series metrics live in Prometheus.
 test/ # Integration testing containers and scripts
+    k6/ # Testing scripts to run
+    web-service/ # Example server to observe during testing
     compose.yml
     config.yml # Testing service configuration
 web/ # Frontend web GUI
+    api.js # Logic to fetch data from our service
     auth.js # Login/out logic
-    index.html #
+    dashboard.js # Logic to render dashboard elements
+    index.html # Main page
     login.html # Login page if user is unautheticated
+    style.css # Global styling
 Dockerfile # Docker image file
 ```
 
@@ -36,7 +42,7 @@ Prevent circular dependencies. For example, auth module relies on storage module
 ```
 auth <- storage, config
 config
-devices <- config
+devices <- config, storage
 storage
 telemetry <- config
 ```

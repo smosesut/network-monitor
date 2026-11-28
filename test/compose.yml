@@ -1,0 +1,51 @@
+include:
+  - path: ../deploy/prometheus/compose.yml
+
+services:
+  prometheus:
+    container_name: test-prometheus
+
+  network-monitor:
+    image: network-monitor-img
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: test-network-monitor
+    ports:
+      - "8080:8080"
+    depends_on:
+      - prometheus
+    command: ["-config", "/etc/network-monitor/config.yml", "-dev"]
+    volumes:
+      - /sys/class/thermal:/sys/class/thermal:ro
+      - ./config.yml:/etc/network-monitor/config.yml:ro
+      - networkmonitor_data:/etc/network-monitor
+
+  web-service:
+    build: ./web-service
+    container_name: test-web-service
+    volumes:
+      - /sys/class/thermal:/sys/class/thermal:ro # for temperature readings
+
+  k6-web-load:
+    image: grafana/k6
+    container_name: test-k6-web-load
+    volumes:
+      - ./k6:/scripts:ro
+    command: ["run", "/scripts/web-load.js"]
+    depends_on:
+      - web-service
+    restart: unless-stopped
+
+  k6-font-load:
+    image: grafana/k6
+    container_name: test-k6-front-load
+    volumes:
+      - ./k6:/scripts:ro
+    command: ["run","/scripts/frontend-load.js"]
+    depends_on:
+      - network-monitor
+    restart: unless-stopped
+
+volumes:
+  networkmonitor_data:
