@@ -17,6 +17,7 @@ services:
       - prometheus
     command: ["-config", "/etc/network-monitor/config.yml", "-dev"]
     volumes:
+      - /sys/class/thermal:/sys/class/thermal:ro
       - ./config.yml:/etc/network-monitor/config.yml:ro
       - networkmonitor_data:/etc/network-monitor
 
