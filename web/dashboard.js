@@ -5,6 +5,17 @@ const PALETTE = ['#56A4FF', '#50E3C2', '#FFAE00', '#E02020', '#A78BFA', '#F472B6
 
 const charts = {}; // list of displayed charts
 
+const deviceColors = new Map();
+let nextColor = 0;
+
+function colorForDevice(name) {
+  if (!deviceColors.has(name)) {
+    deviceColors.set(name, PALETTE[nextColor % PALETTE.length]);
+    nextColor++;
+  }
+  return deviceColors.get(name);
+}
+
 function initChart(id) {
   const chart = echarts.init(document.getElementById(id));
   window.addEventListener('resize', () => chart.resize());
@@ -12,15 +23,19 @@ function initChart(id) {
 }
 
 function renderChart(chart, result, unit) {
-  const series = result.map((s, i) => ({
-    name: s.metric.device || s.metric.instance || `series ${i}`,
-    type: 'line',
-    showSymbol: false,
-    smooth: true,
-    data: s.values.map(([ts, v]) => [ts * 1000, parseFloat(v)]),
-    lineStyle: { color: PALETTE[i % PALETTE.length] },
-    itemStyle: { color: PALETTE[i % PALETTE.length] },
-  }));
+  const series = result.map((s, i) => {
+    const name = s.metric.device || s.metric.instance || `series ${i}`;
+    const color = colorForDevice(name);
+    return {
+      name,
+      type: 'line',
+      showSymbol: false,
+      smooth: true,
+      data: s.values.map(([ts, v]) => [ts * 1000, parseFloat(v)]),
+      lineStyle: { color },
+      itemStyle: { color },
+    };
+  });
   chart.setOption({
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
