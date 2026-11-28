@@ -1,20 +1,35 @@
 #!/bin/sh
 
-# Ensure '.' OID prefix
 oid="$1"
 case "$oid" in
     .*) ;;
     *) oid=".$oid" ;;
 esac
 
-# 1-minute load average as a percentage of CPU capacity.
-load=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
-[ -n "$load" ] || load=0
+state=/tmp/cpu_load_state
 
-cpus=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
-[ -n "$cpus" ] && [ "$cpus" -gt 0 ] 2>/dev/null || cpus=1
+# Total CPU time used by THIS container's cgroup, in microseconds.
+if [ -r /sys/fs/cgroup/cpu.stat ]; then
+    usage_us=$(awk '/^usage_usec/ {print $2}' /sys/fs/cgroup/cpu.stat 2>/dev/null)
+elif [ -r /sys/fs/cgroup/cpuacct/cpuacct.usage ]; then
+    usage_us=$(( $(cat /sys/fs/cgroup/cpuacct/cpuacct.usage) / 1000 ))
+fi
+[ -n "$usage_us" ] || usage_us=0
 
-pct=$(awk -v l="$load" -v c="$cpus" 'BEGIN { printf "%.1f", (l / c) * 100 }')
+now=$(cut -d' ' -f1 /proc/uptime)
+
+prev_us=0
+prev_t=0
+if [ -r "$state" ]; then
+    read prev_us prev_t < "$state"
+fi
+echo "$usage_us $now" > "$state"
+
+pct=$(awk -v u="$usage_us" -v pu="$prev_us" -v t="$now" -v pt="$prev_t" '
+BEGIN {
+    if (pt > 0 && t > pt) printf "%.1f", ((u - pu) / 10000) / (t - pt)
+    else printf "0.0"
+}')
 
 echo "$oid"
 echo "gauge"
