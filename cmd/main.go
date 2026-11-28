@@ -133,7 +133,7 @@ func run(config config.Config, handler http.Handler) error {
 		if err != nil {
 			return fmt.Errorf("device %s failed setup: %w", devcfg.Name, err)
 		}
-		fmt.Println("new device", dev.Name)
+		log.Println("New device", dev.Name)
 		go func(d *devices.Device) {
 			if err := d.Watch(ctx, 15*time.Second); err != nil {
 				// TODO: log error

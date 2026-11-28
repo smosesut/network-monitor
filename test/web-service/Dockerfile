@@ -7,7 +7,10 @@ COPY index.html /usr/share/nginx/html/index.html
 COPY snmpd.conf /etc/snmp/snmpd.conf
 COPY cpu_temp.sh /usr/local/bin/cpu_temp.sh
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
+RUN for f in /usr/local/bin/entrypoint.sh /usr/local/bin/cpu_temp.sh; do \
+        tr -d '\r' < "$f" > "$f.tmp" && mv "$f.tmp" "$f"; \
+    done \
+    && chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/cpu_temp.sh
 
 EXPOSE 80 161/udp
 
