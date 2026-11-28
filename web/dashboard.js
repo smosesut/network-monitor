@@ -50,13 +50,15 @@ async function refresh() {
   const start = end - WINDOW_S;
   const status = document.getElementById('status');
   try {
-    const [cpu, uptime] = await Promise.all([
+    const [cpuTemp, cpuLoad, uptime] = await Promise.all([
       fetchPromQueryRange('device_cpu_temp_c', start, end, STEP),
+      fetchPromQueryRange('device_cpu_load_1m', start, end, STEP),
       fetchPromQueryRange('device_sys_uptime_ticks', start, end, STEP),
     ]);
-    renderChart(charts.cpuChart, cpu, 'C');
+    renderChart(charts.cpuTempChart, cpuTemp, 'C');
+    renderChart(charts.cpuLoadChart, cpuLoad, '%');
     renderChart(charts.uptimeChart, uptime, 'ticks');
-    const total = cpu.length + uptime.length;
+    const total = cpuTemp.length + cpuLoad.length + uptime.length;
     status.textContent = total === 0 ? 'No device data yet' : `Updated ${new Date().toLocaleTimeString()}`;
   } catch (err) {
     status.textContent = `Error: ${err.message}`;
@@ -65,7 +67,7 @@ async function refresh() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['cpuChart', 'uptimeChart'].forEach(initChart);
+  ['cpuTempChart', 'cpuLoadChart', 'uptimeChart'].forEach(initChart);
   refresh();
   setInterval(refresh, REFRESH_MS);
 })
