@@ -24,6 +24,7 @@ type SNMP struct {
 	Version      gosnmp.SnmpVersion
 	UpTimeOid    string
 	CpuTempOid   string
+	CpuLoadOid   string
 	InOctetsOid  string
 	OutOctetsOid string
 	client       *gosnmp.GoSNMP
@@ -64,6 +65,7 @@ func newSNMP(cfg config.DeviceConfig) (*SNMP, error) {
 		Port:         cfg.SNMP.Port,
 		UpTimeOid:    cfg.SNMP.UpTimeOid,
 		CpuTempOid:   cfg.SNMP.CpuTempOid,
+		CpuLoadOid:   cfg.SNMP.CpuLoadOid,
 		InOctetsOid:  cfg.SNMP.InOctetsOid,
 		OutOctetsOid: cfg.SNMP.OutOctetsOid,
 		client:       client,
@@ -115,6 +117,11 @@ func (device *Device) poll(ctx context.Context, readings []Reading) error {
 	}
 	attrs := []attribute.KeyValue{attribute.String("device", device.Name)}
 	for i, pdu := range res.Variables {
+		if pdu.Value == nil {
+			// "null" sentinel means unavailable
+			log.Printf("device %s: unavailable PDU %s", device.Name, pdu.Name)
+			continue
+		}
 		val, err := pduToFloat(pdu)
 		if err != nil {
 			log.Printf("device %s: skipping PDU %s: %v", device.Name, pdu.Name, err)
@@ -175,6 +182,10 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 	if err != nil {
 		return nil, err
 	}
+	cpuLoad, err := meter.Float64Gauge("device.cpu_load_1m")
+	if err != nil {
+		return nil, err
+	}
 	ifInOctets, err := meter.Int64Gauge("device.if_in_octets")
 	if err != nil {
 		return nil, err
@@ -194,6 +205,12 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 			OID: snmp.CpuTempOid,
 			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
 				cpuTemp.Record(ctx, value, metric.WithAttributes(attrs...))
+			},
+		},
+		{
+			OID: snmp.CpuLoadOid,
+			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
+				cpuLoad.Record(ctx, value, metric.WithAttributes(attrs...))
 			},
 		},
 		{

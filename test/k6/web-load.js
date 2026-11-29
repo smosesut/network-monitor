@@ -3,10 +3,10 @@ import { check, sleep } from 'k6';
 
 export const options = {
     stages: [
-      { duration: '15s', target: 50 },
-      { duration: '30s', target: 250 },
-      { duration: '1m', target: 25 },
-      { duration: '15s', target: 0 }
+      { duration: '15s', target: 500 },
+      { duration: '30s', target: 2500 },
+      { duration: '1m', target: 250 },
+      { duration: '15s', target: 10 }
     ],
 
     thresholds: {
