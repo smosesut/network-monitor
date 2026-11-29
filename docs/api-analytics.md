@@ -1,6 +1,6 @@
 # Monitoring & Analytics API
 
-Endpoints served by `internal/devices`. All require a valid login cookie
+Endpoints served by `internal/devices` and `internal/alerts`. All require a valid login cookie
 (`/api/login` first); unauthenticated requests get `401`.
 Timestamps are RFC3339 UTC strings. Nullable fields are always present and set to `null`.
 
@@ -32,11 +32,13 @@ to query e.g. `/api/metrics/v1/query?query=device_cpu_temp_c{device="<name>"}`
 | `type` | from config `type:`; `"unknown"` if omitted |
 | `last_seen` | `null` until the device has responded to a poll (not wired yet) |
 
-## `GET /api/alerts` (DRAFT, not implemented yet)
+## `GET /api/alerts` (implemented)
 
-Proposed shape so the frontend can mock against it. Feedback welcome.
+Newest first. Query param (optional): `active=true` returns only unresolved alerts.
 
-Query params (all optional): `active=true` (only unresolved), `device_id=<id>`.
+Alerts are created by `internal/alerts` every 15s. Current rule: `high_cpu_load`
+(severity `warning`) fires when `device_cpu_load_1m` > 80% and resolves itself
+when the load drops back under. A device gets at most one active alert per rule.
 
 ```json
 {
@@ -45,9 +47,9 @@ Query params (all optional): `active=true` (only unresolved), `device_id=<id>`.
       "id": 7,
       "device_id": 1,
       "device_name": "router1",
-      "rule_name": "high_temp",
-      "severity": "critical",
-      "details": "cpu_temp_c = 82.0 (threshold 75)",
+      "rule_name": "high_cpu_load",
+      "severity": "warning",
+      "details": "cpu_load = 91.5% (threshold 80%)",
       "triggered_at": "2026-11-15T17:20:00Z",
       "resolved_at": null,
       "acknowledged_by": null,

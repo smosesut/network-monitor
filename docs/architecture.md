@@ -16,6 +16,7 @@ deploy/ # Deployment code / scrits
     config.default.yml # Sample/default configuration
 docs/ # Notes
 internal/ # Go modules to be reused throughout the project
+    alerts/ # Alert rules (evaluated against Prometheus) and the /api/alerts handler
     auth/ # Authenication and authroization middleware and handlers
     config/ # Module containing settings and configurations to be used while running the program. Handles saving and loading.
     devices/ # Remote device connections (SNMP/SSH) and the /api/devices handler
@@ -43,6 +44,7 @@ Prevent circular dependencies. For example, auth module relies on storage module
 auth <- storage, config
 config
 devices <- config, storage
+alerts <- storage
 storage
 telemetry <- config
 ```

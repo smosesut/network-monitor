@@ -143,6 +143,10 @@ func run(config config.Config, handler http.Handler) error {
 		}(dev)
 	}
 
+	// evaluate alert rules against the latest Prometheus readings
+	promURL := fmt.Sprintf("http://%s:%d", config.Telemetry.Host, config.Telemetry.Port)
+	go alerts.Run(ctx, storage.DB, promURL, 15*time.Second)
+
 	// handle telemetry shutdown
 	defer func() {
 		err = errors.Join(err, telemetryShutdown(ctx))

@@ -80,3 +80,44 @@ func nullTime(t sql.NullInt64) *time.Time {
 	u := time.Unix(t.Int64, 0).UTC()
 	return &u
 }
+
+// ActiveAlertID returns the id of the device's unresolved alert for rule,
+// and false if there is none.
+func ActiveAlertID(db *sql.DB, deviceID int64, rule string) (int64, bool, error) {
+	var id int64
+	err := db.QueryRow(
+		`SELECT id FROM alerts
+		 WHERE device_id = ? AND rule_name = ? AND resolved_at IS NULL
+		 ORDER BY triggered_at DESC LIMIT 1`,
+		deviceID, rule,
+	).Scan(&id)
+	if err == sql.ErrNoRows {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("ActiveAlertID: %w", err)
+	}
+	return id, true, nil
+}
+
+// CreateAlert inserts a new active alert and returns its id.
+func CreateAlert(db *sql.DB, deviceID int64, rule, severity, details string, at time.Time) (int64, error) {
+	var id int64
+	err := db.QueryRow(
+		`INSERT INTO alerts (device_id, rule_name, severity, details, triggered_at)
+		 VALUES (?, ?, ?, ?, ?) RETURNING id`,
+		deviceID, rule, severity, details, at.Unix(),
+	).Scan(&id)
+	if err != nil {
+		return 0, fmt.Errorf("CreateAlert: %w", err)
+	}
+	return id, nil
+}
+
+// ResolveAlert marks an alert resolved. The row is kept as history.
+func ResolveAlert(db *sql.DB, id int64, at time.Time) error {
+	if _, err := db.Exec(`UPDATE alerts SET resolved_at = ? WHERE id = ?`, at.Unix(), id); err != nil {
+		return fmt.Errorf("ResolveAlert: %w", err)
+	}
+	return nil
+}
