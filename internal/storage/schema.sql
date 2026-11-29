@@ -49,5 +49,7 @@ CREATE TABLE IF NOT EXISTS alerts (
     severity     TEXT NOT NULL CHECK (severity IN ('info', 'warning', 'critical')),
     details      TEXT,
     triggered_at INTEGER NOT NULL,
-    resolved_at  INTEGER                 -- NULL while the alert is active
+    resolved_at  INTEGER,                -- NULL while the alert is active
+    acknowledged_by TEXT REFERENCES users(username),  -- NULL until someone acks
+    acknowledged_at INTEGER              -- NULL until someone acks
 );

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"network-monitor/internal/alerts"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
 	"network-monitor/internal/devices"
@@ -106,6 +107,7 @@ func main() {
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
 	mux.Handle("/api/devices", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.DevicesHandler(storage.DB))))
+	mux.Handle("/api/alerts", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(alerts.AlertsHandler(storage.DB))))
 	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic
