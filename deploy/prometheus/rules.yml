@@ -1,0 +1,19 @@
+# Alert rules, evaluated by Prometheus every evaluation_interval (config.yml).
+# Firing/resolved alerts are pushed to network-monitor's internal alert
+# receiver (see alerting: in config.yml), which records them in SQLite.
+#
+# To monitor something new, add a rule here -- no Go code needed.
+# Labels the receiver relies on:
+#   device   -- must match a device name in config.yml (comes from the metric)
+#   severity -- info | warning | critical
+groups:
+  - name: device_alerts
+    rules:
+      - alert: HighCPULoad
+        expr: device_cpu_load_1m > 80
+        for: 1m # must stay over 80% for a full minute (avoids flapping)
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU load on {{ $labels.device }}"
+          description: "{{ $labels.device }} CPU load is {{ $value | printf \"%.1f\" }}% (threshold 80%)."

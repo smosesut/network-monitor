@@ -22,7 +22,7 @@ type Alert struct {
 	AcknowledgedAt *time.Time `json:"acknowledged_at"`
 }
 
-// Column order must match the Scan in ListAlerts.
+// Column order must match the Scan in queryAlerts.
 const listAlertsSelect = `
 	SELECT a.id, a.device_id, d.name, a.rule_name, a.severity, a.details,
 	       a.triggered_at, a.resolved_at, a.acknowledged_by, a.acknowledged_at
@@ -40,9 +40,18 @@ func ListAlerts(db *sql.DB, activeOnly bool) ([]Alert, error) {
 	}
 	query += ` ORDER BY a.triggered_at DESC`
 
-	rows, err := db.Query(query)
+	alerts, err := queryAlerts(db, query)
 	if err != nil {
 		return nil, fmt.Errorf("ListAlerts: %w", err)
+	}
+	return alerts, nil
+}
+
+// queryAlerts runs a query built on listAlertsSelect and scans the rows.
+func queryAlerts(db *sql.DB, query string, args ...any) ([]Alert, error) {
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -54,7 +63,7 @@ func ListAlerts(db *sql.DB, activeOnly bool) ([]Alert, error) {
 		var resolvedAt, ackAt sql.NullInt64
 		if err := rows.Scan(&a.ID, &a.DeviceID, &a.DeviceName, &a.RuleName, &a.Severity,
 			&details, &triggeredAt, &resolvedAt, &ackBy, &ackAt); err != nil {
-			return nil, fmt.Errorf("ListAlerts scan: %w", err)
+			return nil, fmt.Errorf("scan: %w", err)
 		}
 		a.Details = nullString(details)
 		a.AcknowledgedBy = nullString(ackBy)
@@ -120,4 +129,33 @@ func ResolveAlert(db *sql.DB, id int64, at time.Time) error {
 		return fmt.Errorf("ResolveAlert: %w", err)
 	}
 	return nil
+}
+
+// AcknowledgeAlert marks an active, un-acked alert as acked by username.
+// Returns false if nothing was updated (no such alert, resolved, or already
+// acked). The checks live in the WHERE so two simultaneous acks can't both
+// win: SQLite checks and writes in one step, and the loser updates 0 rows.
+func AcknowledgeAlert(db *sql.DB, id int64, username string, at time.Time) (bool, error) {
+	res, err := db.Exec(
+		`UPDATE alerts SET acknowledged_by = ?, acknowledged_at = ?
+		 WHERE id = ? AND resolved_at IS NULL AND acknowledged_by IS NULL`,
+		username, at.Unix(), id,
+	)
+	if err != nil {
+		return false, fmt.Errorf("AcknowledgeAlert: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
+}
+
+// GetAlert returns one alert by id, and false if it doesn't exist.
+func GetAlert(db *sql.DB, id int64) (Alert, bool, error) {
+	alerts, err := queryAlerts(db, listAlertsSelect+` WHERE a.id = ?`, id)
+	if err != nil {
+		return Alert{}, false, fmt.Errorf("GetAlert: %w", err)
+	}
+	if len(alerts) == 0 {
+		return Alert{}, false, nil
+	}
+	return alerts[0], true, nil
 }
