@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"network-monitor/internal/alerts"
 	"network-monitor/internal/auth"
 	"network-monitor/internal/config"
 	"network-monitor/internal/devices"
@@ -106,6 +107,8 @@ func main() {
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
 	mux.Handle("/api/devices", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.DevicesHandler(storage.DB))))
+	mux.Handle("/api/alerts", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(alerts.AlertsHandler(storage.DB))))
+	mux.Handle("POST /api/alerts/{id}/ack", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(alerts.AckHandler(storage.DB))))
 	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
 
 	// Handle HTML traffic
@@ -141,6 +144,18 @@ func run(config config.Config, handler http.Handler) error {
 		}(dev)
 	}
 
+	// internal server Prometheus pushes alerts to (rules: deploy/prometheus/rules.yml).
+	// Separate port so the unauthenticated receiver isn't reachable by the frontend.
+	alertMux := http.NewServeMux()
+	alertMux.Handle("/api/v2/alerts", alerts.ReceiverHandler(storage.DB))
+	alertSrv := http.Server{
+		Addr:         fmt.Sprintf("%s:%d", config.Server.Host, config.Server.AlertPort),
+		BaseContext:  func(net.Listener) context.Context { return ctx },
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		Handler:      alertMux,
+	}
+
 	// handle telemetry shutdown
 	defer func() {
 		err = errors.Join(err, telemetryShutdown(ctx))
@@ -165,7 +180,11 @@ func run(config config.Config, handler http.Handler) error {
 	}
 
 	// start HTTP server
-	srvErr := make(chan error, 1)
+	srvErr := make(chan error, 2)
+	go func() {
+		log.Printf("Starting internal alert receiver at http://%s/api/v2/alerts\n", alertSrv.Addr)
+		srvErr <- alertSrv.ListenAndServe()
+	}()
 	go func() {
 		if config.Server.TLS != nil {
 			log.Printf("Starting HTTPS server at https://%s\n", srv.Addr)
@@ -183,6 +202,6 @@ func run(config config.Config, handler http.Handler) error {
 	case <-ctx.Done():
 		stop()
 	}
-	err = srv.Shutdown(ctx)
+	err = errors.Join(srv.Shutdown(ctx), alertSrv.Shutdown(ctx))
 	return err
 }

@@ -1,5 +1,17 @@
 global:
   scrape_interval: 15s # TODO: IDK what interval to use (default 1m)?
+  evaluation_interval: 15s # how often rules.yml is checked (default 1m)
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+# Send firing/resolved alerts to network-monitor's internal alert receiver.
+# network-monitor implements the Alertmanager POST /api/v2/alerts endpoint on a
+# separate port that is NOT published to the host, so browsers can't reach it.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['network-monitor:9093']
 
 scrape_configs:
   # Prometheus container should "pull" scrape itself
