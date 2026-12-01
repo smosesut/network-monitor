@@ -25,6 +25,7 @@ type SNMP struct {
 	UpTimeOid    string
 	CpuTempOid   string
 	CpuLoadOid   string
+	MemUsageOid  string
 	InOctetsOid  string
 	OutOctetsOid string
 	client       *gosnmp.GoSNMP
@@ -66,6 +67,7 @@ func newSNMP(cfg config.DeviceConfig) (*SNMP, error) {
 		UpTimeOid:    cfg.SNMP.UpTimeOid,
 		CpuTempOid:   cfg.SNMP.CpuTempOid,
 		CpuLoadOid:   cfg.SNMP.CpuLoadOid,
+		MemUsageOid:  cfg.SNMP.MemUsageOid,
 		InOctetsOid:  cfg.SNMP.InOctetsOid,
 		OutOctetsOid: cfg.SNMP.OutOctetsOid,
 		client:       client,
@@ -161,11 +163,18 @@ func pduToFloat(pdu gosnmp.SnmpPDU) (float64, error) {
 			return float64(v), nil
 		}
 	case gosnmp.OctetString:
-		if s, ok := pdu.Value.(string); ok {
-			var f float64
-			if _, err := fmt.Sscanf(s, "%f", &f); err == nil {
-				return f, nil
-			}
+		var s string
+		switch v := pdu.Value.(type) {
+		case string:
+			s = v
+		case []byte:
+			s = string(v)
+		default:
+			return 0, fmt.Errorf("unsupported OctetString value %v", pdu.Value)
+		}
+		var f float64
+		if _, err := fmt.Sscanf(s, "%f", &f); err == nil {
+			return f, nil
 		}
 	}
 	return 0, fmt.Errorf("unsupported PDU type %v (%v)", pdu.Type, pdu.Value)
@@ -183,6 +192,10 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 		return nil, err
 	}
 	cpuLoad, err := meter.Float64Gauge("device.cpu_load_1m")
+	if err != nil {
+		return nil, err
+	}
+	memUsage, err := meter.Float64Gauge("device.mem_usage_pct")
 	if err != nil {
 		return nil, err
 	}
@@ -211,6 +224,12 @@ func (snmp *SNMP) deviceMetrics() ([]Reading, error) {
 			OID: snmp.CpuLoadOid,
 			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
 				cpuLoad.Record(ctx, value, metric.WithAttributes(attrs...))
+			},
+		},
+		{
+			OID: snmp.MemUsageOid,
+			Record: func(ctx context.Context, value float64, attrs ...attribute.KeyValue) {
+				memUsage.Record(ctx, value, metric.WithAttributes(attrs...))
 			},
 		},
 		{
