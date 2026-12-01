@@ -17,3 +17,15 @@ groups:
         annotations:
           summary: "High CPU load on {{ $labels.device }}"
           description: "{{ $labels.device }} CPU load is {{ $value | printf \"%.1f\" }}% (threshold 80%)."
+
+      # Separate alert name (not HighCPULoad + severity: critical): the receiver
+      # tracks one active row per device + alert name, so levels sharing a name
+      # would overwrite each other. At >95% both alerts are active.
+      - alert: CriticalCPULoad
+        expr: device_cpu_load_1m > 95
+        for: 30s # more urgent, so fires faster than the warning
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU load on {{ $labels.device }}"
+          description: "{{ $labels.device }} CPU load is {{ $value | printf \"%.1f\" }}% (threshold 95%)."

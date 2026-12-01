@@ -39,7 +39,14 @@ Newest first. Query param (optional): `active=true` returns only unresolved aler
 Alert **rules live in `deploy/prometheus/rules.yml`** and are evaluated by Prometheus.
 Prometheus pushes firing/resolved alerts to network-monitor's internal receiver
 (see below), which records them here. A device gets at most one active alert per rule.
-Current rule: `HighCPULoad` (severity `warning`): `device_cpu_load_1m > 80` for 1 minute.
+Current rules:
+
+| `rule_name` | severity | fires when |
+|---|---|---|
+| `HighCPULoad` | `warning` | `device_cpu_load_1m > 80` for 1 minute |
+| `CriticalCPULoad` | `critical` | `device_cpu_load_1m > 95` for 30 seconds |
+
+Above 95% a device has **both** alerts active; the frontend can show the highest severity.
 
 Why this endpoint when Prometheus alerts are already available through `/api/metrics/alerts`?
 Prometheus only knows what is firing *right now*. This table keeps the **history**
@@ -94,3 +101,6 @@ device `name` in config.yml); others are skipped and logged.
 ### Adding an alert
 Add a rule to `deploy/prometheus/rules.yml`. No Go changes needed. Keep the `device`
 label (it comes from the metric) and set `labels.severity` and `annotations.description`.
+For another severity level of the same metric, use a **new alert name** (like
+`CriticalCPULoad`), not the same name with a different severity: the receiver keeps
+one active row per device + alert name.
