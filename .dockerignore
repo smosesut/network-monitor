@@ -5,6 +5,7 @@ deploy/
 !deploy/snmpd.conf
 !deploy/cpu_temp.sh
 !deploy/cpu_load.sh
+!deploy/mem_usage.sh
 !deploy/entrypoint.sh
 docs/
 test/
