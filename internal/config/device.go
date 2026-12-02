@@ -49,6 +49,7 @@ func DefaultSnmpConfig() SnmpConfig {
 		V3:           nil,
 		UpTimeOid:    "1.3.6.1.2.1.1.3.0",
 		CpuTempOid:   "1.3.6.1.4.1.9.9.13.1.3.1.3.1", // This OID is especially vendor-specific
+		CpuLoadOid:   "1.3.6.1.4.1.99999.1.1",
 		MemUsageOid:  "1.3.6.1.4.1.99999.1.2",
 		InOctetsOid:  "1.3.6.1.2.1.2.2.1.10.1",
 		OutOctetsOid: "1.3.6.1.2.1.2.2.1.16.1",
