@@ -31,3 +31,10 @@ func DevicesHandler(db *sql.DB) http.HandlerFunc {
 		writeJSON(w, http.StatusOK, map[string]any{"devices": devices})
 	}
 }
+
+// ConfiguredDeviceIDsHandler serves the IDs of devices in the running config.
+func ConfiguredDeviceIDsHandler(ids []int64) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"device_ids": ids})
+	}
+}

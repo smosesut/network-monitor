@@ -4,6 +4,86 @@ const STEP = '15'; // 15 second resolution
 const PALETTE = ['#56A4FF', '#50E3C2', '#FFAE00', '#E02020', '#A78BFA', '#F472B6'];
 
 const charts = {}; // list of displayed charts
+const FLEET_SEVERITIES = [
+  { key: 'clear', label: 'No active alerts' },
+  { key: 'info', label: 'Info' },
+  { key: 'warning', label: 'Warning' },
+  { key: 'critical', label: 'Critical' },
+];
+
+function summarizeFleetHealth(deviceIDs, alerts) {
+  const severityByDevice = new Map(deviceIDs.map((id) => [id, 0]));
+  let alertCount = 0;
+  for (const alert of alerts) {
+    if (!severityByDevice.has(alert.device_id)) continue;
+    const severity = FLEET_SEVERITIES.findIndex(({ key }) => key === alert.severity);
+    severityByDevice.set(alert.device_id, Math.max(severityByDevice.get(alert.device_id), severity));
+    alertCount++;
+  }
+
+  const counts = FLEET_SEVERITIES.map(() => 0);
+  for (const severity of severityByDevice.values()) counts[severity]++;
+  return { counts, total: severityByDevice.size, alertCount };
+}
+
+function renderFleetHealth(summary) {
+  const { counts, total, alertCount } = summary;
+  const status = document.getElementById('fleet-health-summary');
+  const breakdown = document.getElementById('fleet-health-breakdown');
+  breakdown.hidden = total === 0;
+  if (total === 0) {
+    status.textContent = 'No monitored devices';
+    return;
+  }
+
+  const worst = FLEET_SEVERITIES.filter((_, index) => counts[index] > 0).pop();
+  const alertLabel = alertCount === 1 ? 'alert' : 'alerts';
+  const message = `${worst.label} · ${total - counts[0]} of ${total} devices affected · ${alertCount} active ${alertLabel}`;
+  if (status.textContent !== message) status.textContent = message;
+
+  const segments = [];
+  const labels = [];
+  FLEET_SEVERITIES.forEach(({ key, label }, index) => {
+    const count = counts[index];
+    if (count > 0) {
+      const segment = document.createElement('span');
+      segment.className = `fleet-${key}`;
+      segment.style.width = `${count / total * 100}%`;
+      segments.push(segment);
+    }
+    const item = document.createElement('li');
+    item.className = `fleet-${key}`;
+    item.textContent = `${label} (${count})`;
+    labels.push(item);
+  });
+  document.getElementById('fleet-health-bar').replaceChildren(...segments);
+  document.getElementById('fleet-health-legend').replaceChildren(...labels);
+}
+
+let fleetHealthLoading = false;
+let lastFleetHealthMessage = '';
+
+async function refreshFleetHealth() {
+  if (fleetHealthLoading) return;
+  fleetHealthLoading = true;
+  const status = document.getElementById('fleet-health-summary');
+  try {
+    const [deviceIDs, alerts] = await Promise.all([
+      fetchDashboardList('/api/devices/configured', 'device_ids'),
+      fetchDashboardList('/api/alerts?active=true', 'alerts'),
+    ]);
+    renderFleetHealth(summarizeFleetHealth(deviceIDs, alerts));
+    lastFleetHealthMessage = status.textContent;
+  } catch (err) {
+    const message = lastFleetHealthMessage
+      ? `Stale · ${lastFleetHealthMessage}`
+      : 'Fleet health unavailable';
+    if (status.textContent !== message) status.textContent = message;
+    console.error('Failed to refresh fleet health:', err);
+  } finally {
+    fleetHealthLoading = false;
+  }
+}
 
 const deviceColors = new Map();
 let nextColor = 0;
@@ -84,6 +164,8 @@ async function refresh() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  refreshFleetHealth();
+  setInterval(refreshFleetHealth, REFRESH_MS);
   ['cpuTempChart', 'cpuLoadChart', 'memUsageChart', 'uptimeChart'].forEach(initChart);
   refresh();
   setInterval(refresh, REFRESH_MS);

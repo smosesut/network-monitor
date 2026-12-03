@@ -1,3 +1,12 @@
+async function fetchDashboardList(url, key) {
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (res.status === 401) redirectToLogin();
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data[key])) throw new Error(`Expected a ${key} list`);
+  return data[key];
+}
+
 async function fetchPromQuery(query) {
   const url = `/api/metrics/v1/query?query=${encodeURIComponent(query)}`;
   const res = await fetch(url, { credentials: 'same-origin' });
