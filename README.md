@@ -14,7 +14,7 @@ Requires [Docker](https://www.docker.com/).
 
 Clean build:
 ```sh
-docker compose -f deploy/compose build --no-cache
+docker compose -f deploy/compose.yml build --no-cache
 ```
 
 Run composed services:
@@ -39,6 +39,7 @@ docker run --rm --name network-monitor network-monitor-img
 
 Run stress tests:
 ```sh
+docker compose -f test/compose.yml build --no-cache && \
 docker compose -f test/compose.yml up -d
 ```
 

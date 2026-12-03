@@ -1,6 +1,6 @@
 # Monitoring & Analytics API
 
-Endpoints served by `internal/devices`. All require a valid login cookie
+Endpoints served by `internal/devices` and `internal/alerts`. All require a valid login cookie
 (`/api/login` first); unauthenticated requests get `401`.
 Timestamps are RFC3339 UTC strings. Nullable fields are always present and set to `null`.
 
@@ -32,11 +32,25 @@ to query e.g. `/api/metrics/v1/query?query=device_cpu_temp_c{device="<name>"}`
 | `type` | from config `type:`; `"unknown"` if omitted |
 | `last_seen` | `null` until the device has responded to a poll (not wired yet) |
 
-## `GET /api/alerts` (DRAFT, not implemented yet)
+## `GET /api/alerts` (implemented)
 
-Proposed shape so the frontend can mock against it. Feedback welcome.
+Newest first. Query param (optional): `active=true` returns only unresolved alerts.
 
-Query params (all optional): `active=true` (only unresolved), `device_id=<id>`.
+Alert **rules live in `deploy/prometheus/rules.yml`** and are evaluated by Prometheus.
+Prometheus pushes firing/resolved alerts to network-monitor's internal receiver
+(see below), which records them here. A device gets at most one active alert per rule.
+Current rules:
+
+| `rule_name` | severity | fires when |
+|---|---|---|
+| `HighCPULoad` | `warning` | `device_cpu_load_1m > 80` for 1 minute |
+| `CriticalCPULoad` | `critical` | `device_cpu_load_1m > 95` for 30 seconds |
+
+Above 95% a device has **both** alerts active; the frontend can show the highest severity.
+
+Why this endpoint when Prometheus alerts are already available through `/api/metrics/alerts`?
+Prometheus only knows what is firing *right now*. This table keeps the **history**
+(resolved alerts) and **who acknowledged** each one.
 
 ```json
 {
@@ -45,9 +59,9 @@ Query params (all optional): `active=true` (only unresolved), `device_id=<id>`.
       "id": 7,
       "device_id": 1,
       "device_name": "router1",
-      "rule_name": "high_temp",
-      "severity": "critical",
-      "details": "cpu_temp_c = 82.0 (threshold 75)",
+      "rule_name": "HighCPULoad",
+      "severity": "warning",
+      "details": "router1 CPU load is 91.5% (threshold 80%).",
       "triggered_at": "2026-11-15T17:20:00Z",
       "resolved_at": null,
       "acknowledged_by": null,
@@ -59,10 +73,34 @@ Query params (all optional): `active=true` (only unresolved), `device_id=<id>`.
 
 | Field | Notes |
 |---|---|
-| `severity` | one of `info`, `warning`, `critical` |
-| `resolved_at` | `null` while the condition is still true |
+| `rule_name` | the `alert:` name from `rules.yml` |
+| `severity` | one of `info`, `warning`, `critical` (the rule's `severity` label) |
+| `details` | the rule's `description` annotation |
+| `resolved_at` | `null` while Prometheus says the alert is still firing |
 | `acknowledged_by` | username of who acknowledged it, or `null` |
 
-## `POST /api/alerts/{id}/ack` (DRAFT)
+## `POST /api/alerts/{id}/ack` (implemented)
 
-Marks an alert acknowledged by the logged-in user. No body. Returns the updated alert.
+Marks an alert acknowledged by the logged-in user (any role). No body.
+
+| Status | When |
+|---|---|
+| `200` | acked; body is the updated alert (same shape as one item above) |
+| `400` | `{id}` isn't a number |
+| `404` | no such alert |
+| `409` | alert is already resolved, or someone already acked it (first ack wins; `message` says who) |
+
+## Internal: `POST /api/v2/alerts` (Prometheus only)
+
+Not for the frontend. network-monitor implements the Alertmanager v2 push API on
+`server.alert_port` (default `9093`), a separate port that isn't published by compose
+and has no auth. Prometheus is pointed at it in `deploy/prometheus/config.yml`
+(`alerting:`). Alerts need `alertname` and `device` labels (`device` must match a
+device `name` in config.yml); others are skipped and logged.
+
+### Adding an alert
+Add a rule to `deploy/prometheus/rules.yml`. No Go changes needed. Keep the `device`
+label (it comes from the metric) and set `labels.severity` and `annotations.description`.
+For another severity level of the same metric, use a **new alert name** (like
+`CriticalCPULoad`), not the same name with a different severity: the receiver keeps
+one active row per device + alert name.

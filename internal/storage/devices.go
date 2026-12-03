@@ -74,3 +74,17 @@ func ListDevices(db *sql.DB) ([]Device, error) {
 	}
 	return devices, rows.Err()
 }
+
+// DeviceIDByName returns the id of the device with the given name (the
+// `device` label in Prometheus), and false if there is no such device.
+func DeviceIDByName(db *sql.DB, name string) (int64, bool, error) {
+	var id int64
+	err := db.QueryRow(`SELECT id FROM devices WHERE name = ?`, name).Scan(&id)
+	if err == sql.ErrNoRows {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("DeviceIDByName %s: %w", name, err)
+	}
+	return id, true, nil
+}
