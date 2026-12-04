@@ -45,6 +45,8 @@ Current rules:
 |---|---|---|
 | `HighCPULoad` | `warning` | `device_cpu_load_1m > 80` for 1 minute |
 | `CriticalCPULoad` | `critical` | `device_cpu_load_1m > 95` for 30 seconds |
+| `HighMemoryUsage` | `warning` | `device_mem_usage_pct > 80` for 5 minutes |
+| `CriticalMemoryUsage` | `critical` | `device_mem_usage_pct > 95` for 2 minutes |
 
 Above 95% a device has **both** alerts active; the frontend can show the highest severity.
 

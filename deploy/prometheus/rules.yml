@@ -29,3 +29,24 @@ groups:
         annotations:
           summary: "Critical CPU load on {{ $labels.device }}"
           description: "{{ $labels.device }} CPU load is {{ $value | printf \"%.1f\" }}% (threshold 95%)."
+
+      # Memory climbs slowly and stays high (unlike CPU spikes), so a one-off
+      # spike is rare: the warning can wait longer than CPU's, but critical stays
+      # short because at 95% a device can run out of memory within minutes.
+      - alert: HighMemoryUsage
+        expr: device_mem_usage_pct > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.device }}"
+          description: "{{ $labels.device }} memory usage is {{ $value | printf \"%.1f\" }}% (threshold 80%)."
+
+      - alert: CriticalMemoryUsage
+        expr: device_mem_usage_pct > 95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical memory usage on {{ $labels.device }}"
+          description: "{{ $labels.device }} memory usage is {{ $value | printf \"%.1f\" }}% (threshold 95%)."
