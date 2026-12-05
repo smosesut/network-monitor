@@ -109,12 +109,20 @@ func (device *Device) poll(ctx context.Context, readings []Reading) error {
 	if device.SNMP.client == nil {
 		return fmt.Errorf("device %s is not connected", device.Name)
 	}
-	oids := make([]string, len(readings))
-	for i, reading := range readings {
-		oids[i] = reading.OID
+	active := make([]Reading, 0, len(readings))
+	oids := make([]string, 0, len(readings))
+	for _, reading := range readings {
+		if reading.OID != "" {
+			active = append(active, reading)
+			oids = append(oids, reading.OID)
+		}
+	}
+	if len(oids) == 0 {
+		return nil // nothing configured for device
 	}
 	res, err := device.SNMP.client.Get(oids)
 	if err != nil {
+		// TODO: add reconnect attempt?
 		return fmt.Errorf("device %s failed SNMP get: %w", device.Name, err)
 	}
 	attrs := []attribute.KeyValue{attribute.String("device", device.Name)}
@@ -129,7 +137,7 @@ func (device *Device) poll(ctx context.Context, readings []Reading) error {
 			log.Printf("device %s: skipping PDU %s: %v", device.Name, pdu.Name, err)
 			continue
 		}
-		readings[i].Record(ctx, val, attrs...)
+		active[i].Record(ctx, val, attrs...)
 	}
 	return nil
 }
