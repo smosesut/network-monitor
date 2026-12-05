@@ -28,7 +28,7 @@ services:
       - /sys/class/thermal:/sys/class/thermal:ro # for temperature readings
 
   k6-web-load:
-    image: grafana/k6
+    build: ./k6
     container_name: test-k6-web-load
     volumes:
       - ./k6:/scripts:ro
@@ -37,8 +37,8 @@ services:
       - web-service
     restart: unless-stopped
 
-  k6-font-load:
-    image: grafana/k6
+  k6-front-load:
+    build: ./k6
     container_name: test-k6-front-load
     volumes:
       - ./k6:/scripts:ro

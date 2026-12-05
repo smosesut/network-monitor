@@ -39,10 +39,22 @@ func (device *Device) Watch(ctx context.Context, interval time.Duration) error {
 	if err != nil {
 		return err
 	}
-	if err := device.SNMP.client.Connect(); err != nil {
-		return fmt.Errorf("Failed to dial SNMP device %s: %w", device.Name, err)
-	} else {
-		log.Printf("Dialing SNMP device %s", device.Name)
+	retried := 0
+	for {
+		if err := device.SNMP.client.Connect(); err == nil {
+			log.Printf("Dialing SNMP device %s", device.Name)
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(interval):
+			if retried > 4 {
+				return fmt.Errorf("Failed to dial SNMP device %s after %d retries: %w", device.Name, retried, err)
+			}
+			retried += 1
+			continue
+		}
 	}
 	defer device.SNMP.client.Close()
 	device.pollLooped(ctx, interval, readings)
