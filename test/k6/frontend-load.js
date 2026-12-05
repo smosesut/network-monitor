@@ -1,5 +1,5 @@
 import http from 'k6/http';
-import { check, sleep } from 'k6';
+import { check, fail, sleep } from 'k6';
 
 export const options = {
     vus: 20,
@@ -29,11 +29,15 @@ export function setup() {
         }
     );
 
-    check(res, {
-        'Login status is 200': (r) => r.status === 200
-    });
+  if (res.status !== 200) {
+    fail(`login failed: status ${res.status}; ${res.body}`)
+  }
 
-  return { token: res.cookies['token'][0].value };
+  const cookies = res.cookies['token'];
+  if (!cookies || cookies.length === 0) {
+    fail(`login failed to return a cookie`);
+  }
+  return { token: cookies[0].value };
 }
 
 export default function (data) {
