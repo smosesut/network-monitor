@@ -114,15 +114,20 @@ function initChart(id) {
 }
 
 function renderChart(chart, result, unit) {
+  const tsSet = new Set();
+  for (const s of result) for (const [ts] of s.values) tsSet.add(ts * 1000)
+  const grid = [...tsSet].sort((a, b) => a - b);
   const series = result.map((s, i) => {
     const name = s.metric.device || s.metric.instance || `series ${i}`;
     const color = colorForDevice(name);
+    const byTS = new Map(s.values.map(([ts, v]) => [ts * 1000, parseFloat(v)]));
+    const data = grid.map((ts) => [ts, byTS.has(ts) ? byTS.get(ts) : null])
     return {
       name,
       type: 'line',
       showSymbol: false,
       smooth: true,
-      data: s.values.map(([ts, v]) => [ts * 1000, parseFloat(v)]),
+      data,
       lineStyle: { color },
       itemStyle: { color },
     };
@@ -147,6 +152,16 @@ function renderChart(chart, result, unit) {
       axisLabel: { color: '#8e8e8e' },
       splitLine: { lineStyle: { color: '#22252b' } },
     },
+    graphic: series.length === 0 ? [{
+      type: 'text',
+      left: 'center',
+      top: 'middle',
+      style: {
+        text: 'No Data',
+        fill: '#8e8e8e',
+        fontSize: 12
+      }
+    }] : [],
     series
   }, { notMerge: true });
 }
