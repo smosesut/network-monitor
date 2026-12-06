@@ -1,7 +1,17 @@
 const REFRESH_MS = 5000; // refresh every 5 seconds
 const WINDOW_S = 300; // 5 minute window
 const STEP = '15'; // 15 second resolution
-const PALETTE = ['#56A4FF', '#50E3C2', '#FFAE00', '#E02020', '#A78BFA', '#F472B6'];
+const PALETTE = [
+  '#60A5FF', // blue
+  '#2DD4BF', // teal
+  '#A78BFA', // violet
+  '#22D3EE', // cyan
+  '#38BDF8', // sky
+  '#34D399', // emerald
+  '#818CF8', // indigo
+  '#C084FC', // purple
+];
+
 
 const charts = {}; // list of displayed charts
 const FLEET_SEVERITIES = [
