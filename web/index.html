@@ -16,6 +16,14 @@
         </div>
     </header>
     <main>
+        <section class="card fleet-health" aria-labelledby="fleet-health-title">
+            <h2 id="fleet-health-title">Fleet Health</h2>
+            <p id="fleet-health-summary" role="status">Loading fleet health…</p>
+            <div id="fleet-health-breakdown" hidden>
+                <div id="fleet-health-bar" class="fleet-health-bar" aria-hidden="true"></div>
+                <ul id="fleet-health-legend" class="fleet-health-legend" aria-label="Devices by highest active alert severity"></ul>
+            </div>
+        </section>
         <div class="grid">
             <section class="card">
                 <h2>CPU Temperature</h2>

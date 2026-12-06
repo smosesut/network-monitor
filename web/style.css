@@ -83,6 +83,50 @@ main {
     height: 280px;
 }
 
+.fleet-health {
+    margin-bottom: 16px;
+}
+
+.fleet-health p {
+    margin: 0 0 10px;
+}
+
+.fleet-health-bar {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+}
+
+.fleet-health-bar span,
+.fleet-health-legend li::before {
+    background: var(--severity-color);
+}
+
+.fleet-health-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    font-size: 13px;
+}
+
+.fleet-health-legend li::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+}
+
+.fleet-clear { --severity-color: #50e3a4; }
+.fleet-info { --severity-color: var(--accent); }
+.fleet-warning { --severity-color: #ffae00; }
+.fleet-critical { --severity-color: #ff6262; }
+
 .status {
     color: var(--muted);
     font-size: 13px;

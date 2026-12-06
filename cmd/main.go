@@ -78,10 +78,13 @@ func main() {
 
 	// Sync configured devices into the DB so alerts/events have a device_id.
 	// Devices removed from config are kept so their history isn't lost.
+	configuredDeviceIDs := make([]int64, 0, len(config.Devices))
 	for _, devcfg := range config.Devices {
-		if _, err := storage.UpsertDevice(storage.DB, devcfg.Name, devcfg.Host, devcfg.Type); err != nil {
+		id, err := storage.UpsertDevice(storage.DB, devcfg.Name, devcfg.Host, devcfg.Type)
+		if err != nil {
 			log.Fatalf("failed to sync device %s: %v\n", devcfg.Name, err)
 		}
+		configuredDeviceIDs = append(configuredDeviceIDs, id)
 	}
 
 	// Setup proxy to Prometheus database
