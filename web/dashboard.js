@@ -155,7 +155,7 @@ async function refresh() {
     renderChart(charts.cpuLoadChart, cpuLoad, '%');
     renderChart(charts.memUsageChart, memUsage, '%');
     renderChart(charts.uptimeChart, uptime, 'ticks');
-    const total = cpuTemp.length + cpuLoad.length + memUsage.lenght + uptime.length;
+    const total = cpuTemp.length + cpuLoad.length + memUsage.length + uptime.length;
     status.textContent = total === 0 ? 'No device data yet' : `Updated ${new Date().toLocaleTimeString()}`;
   } catch (err) {
     status.textContent = `Error: ${err.message}`;
