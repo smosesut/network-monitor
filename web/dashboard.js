@@ -68,10 +68,11 @@ async function refreshFleetHealth() {
   fleetHealthLoading = true;
   const status = document.getElementById('fleet-health-summary');
   try {
-    const [deviceIDs, alerts] = await Promise.all([
-      fetchDashboardList('/api/devices/configured', 'device_ids'),
+    const [devices, alerts] = await Promise.all([
+      fetchDashboardList('/api/devices?configured=true', 'devices'),
       fetchDashboardList('/api/alerts?active=true', 'alerts'),
     ]);
+    const deviceIDs = devices.map((d) => d.id);
     renderFleetHealth(summarizeFleetHealth(deviceIDs, alerts));
     lastFleetHealthMessage = status.textContent;
   } catch (err) {

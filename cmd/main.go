@@ -110,7 +110,6 @@ func main() {
 	// Authorized and permissioned paths
 	mux.Handle("/api/metrics/", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(proxy.ServeHTTP)))
 	mux.Handle("/api/devices", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.DevicesHandler(storage.DB))))
-	mux.Handle("GET /api/devices/configured", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(devices.ConfiguredDeviceIDsHandler(configuredDeviceIDs))))
 	mux.Handle("/api/alerts", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(alerts.AlertsHandler(storage.DB))))
 	mux.Handle("POST /api/alerts/{id}/ack", auth.AuthMiddleware(auth.RoleMiddleware(auth.UserRole)(alerts.AckHandler(storage.DB))))
 	mux.HandleFunc("/api/user/{username}", auth.AuthMiddleware(auth.RoleMiddleware(auth.AdminRole)(auth.UserHandler)))
